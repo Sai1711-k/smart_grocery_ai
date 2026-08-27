@@ -1,5 +1,5 @@
 name: smart_grocery_ai
-description: "Smart Grocery AI - Premium Flutter Mobile Application matching Web Frontend 1-to-1."
+description: "Smart Grocery AI - Native Flutter Mobile Application"
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -9,13 +9,25 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
   cupertino_icons: ^1.0.8
-  http: ^1.2.1
-  shared_preferences: ^2.2.3
   google_fonts: ^6.2.1
-  webview_flutter: ^4.7.0
-  geolocator: ^11.0.0
+  http: ^1.2.1
   provider: ^6.1.2
+  shared_preferences: ^2.2.3
+  go_router: ^14.6.2
+  intl: ^0.20.2
+  cached_network_image: ^3.4.1
+  shimmer: ^3.0.0
+  url_launcher: ^6.3.0
+  flutter_secure_storage: ^9.2.2
+  geolocator: ^14.0.0
+  flutter_localizations:
+    sdk: flutter
+  supabase_flutter: ^2.17.2
+  geocoding: ^5.0.0
+
+
 
 dev_dependencies:
   flutter_test:
@@ -24,3 +36,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true

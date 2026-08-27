@@ -1,0 +1,11 @@
+{
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "java.import.exclusions": [
+        "**/frontend/android/**",
+        "**/flutter_app/android/**",
+        "**/apps/mobile/android/**",
+        "**/node_modules/**"
+    ],
+    "gradle.nestedProjects": false,
+    "gradle.javaDebug.cleanOutput": false
+}

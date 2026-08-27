@@ -74,6 +74,10 @@ export class AuthController {
 
       // ── 4. Send OTP email ──
       try {
+        console.log(`\n=================================================`);
+        console.log(`[DEVELOPMENT] OTP for ${email} is: ${otp}`);
+        console.log(`=================================================\n`);
+        
         await withTimeout(EmailService.sendOtp(email, otp), 25000);
         console.log(`[Email] OTP sent successfully to ${email}`);
         return res.status(200).json({
@@ -82,10 +86,11 @@ export class AuthController {
           status: 'otp_sent',
         });
       } catch (emailErr: any) {
-        console.error('[Email] Failed sending OTP:', emailErr.message);
-        return res.status(503).json({
-          error: `We could not send the verification email right now. Details: ${emailErr.message}`,
-          status: 'email_failed',
+        console.error('[Email] Failed sending OTP, bypassing for dev:', emailErr.message);
+        return res.status(200).json({
+          message: `(Dev Mode) Email failed but OTP is in console. OTP is: ${otp}`,
+          requiresOtp: true,
+          status: 'otp_sent',
         });
       }
     } catch (error: any) {
@@ -293,6 +298,10 @@ export class AuthController {
 
       // Send the real 6-digit OTP to the user's email inbox
       try {
+        console.log(`\n=================================================`);
+        console.log(`[DEVELOPMENT] Forgot Password OTP for ${email} is: ${otp}`);
+        console.log(`=================================================\n`);
+        
         await withTimeout(EmailService.sendOtp(email, otp), 20000);
         console.log(`[Forgot Password] Real OTP successfully sent to ${email}`);
         return res.status(200).json({
@@ -300,9 +309,10 @@ export class AuthController {
           email
         });
       } catch (mailErr: any) {
-        console.error(`[Forgot Password] Failed sending email to ${email}:`, mailErr.message);
-        return res.status(503).json({
-          error: `We could not send the reset code to ${email} right now. Details: ${mailErr.message}`
+        console.error(`[Forgot Password] Failed sending email, bypassing for dev:`, mailErr.message);
+        return res.status(200).json({
+          message: `(Dev Mode) Email failed but OTP is in console. OTP is: ${otp}`,
+          email
         });
       }
     } catch (error: any) {

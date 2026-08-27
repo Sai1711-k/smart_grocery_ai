@@ -5,7 +5,202 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="a551cc87-b5e5-4289-bd2d-137beb3d52a4" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/modules.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/mobile/lib/main.dart" beforeDir="false" afterPath="$PROJECT_DIR$/apps/mobile/lib/main.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/mobile/lib/models/product.dart" beforeDir="false" afterPath="$PROJECT_DIR$/apps/mobile/lib/models/product.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/mobile/pubspec.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/apps/mobile/pubspec.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/100_Multigrain_Bread.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/100_Multigrain_Bread.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/100_Multigrain_Bread.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/100_Multigrain_Bread.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Aashirvaad_Shudh_Chakki_Atta_5kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Aashirvaad_Shudh_Chakki_Atta_5kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Aashirvaad_Shudh_Chakki_Atta_5kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Aashirvaad_Shudh_Chakki_Atta_5kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Act_II_Golden_Butter_Popcorn.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Act_II_Golden_Butter_Popcorn.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Act_II_Golden_Butter_Popcorn.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Act_II_Golden_Butter_Popcorn.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Alphonso_Mango.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Alphonso_Mango.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Amul_Processed_Cheese_Slices.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Amul_Processed_Cheese_Slices.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Amul_Processed_Cheese_Slices.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Amul_Processed_Cheese_Slices.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Amul_Salted_Butter.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Amul_Salted_Butter.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Amul_Salted_Butter.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Amul_Salted_Butter.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Bingo_Mad_Angles_Very_Peri_Peri.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Bingo_Mad_Angles_Very_Peri_Peri.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Bingo_Mad_Angles_Very_Peri_Peri.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Bingo_Mad_Angles_Very_Peri_Peri.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Black_Seedless_Grapes.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Black_Seedless_Grapes.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Black_Seedless_Grapes.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Black_Seedless_Grapes.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Blueberry_Muffin.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Blueberry_Muffin.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Blueberry_Muffin.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Blueberry_Muffin.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Borges_Extra_Virgin_Olive_Oil_500ml.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Borges_Extra_Virgin_Olive_Oil_500ml.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Borges_Extra_Virgin_Olive_Oil_500ml.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Borges_Extra_Virgin_Olive_Oil_500ml.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_Bourbon_Chocolate_Biscuits.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_Bourbon_Chocolate_Biscuits.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_Bourbon_Chocolate_Biscuits.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_Bourbon_Chocolate_Biscuits.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_Good_Day_Butter_Cookies.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_Good_Day_Butter_Cookies.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_Good_Day_Butter_Cookies.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_Good_Day_Butter_Cookies.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_JimJam_Biscuits.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_JimJam_Biscuits.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_JimJam_Biscuits.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Britannia_JimJam_Biscuits.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Brown_Bread.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Brown_Bread.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Brown_Bread.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Brown_Bread.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Brown_Eggs_6_Pack.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Brown_Eggs_6_Pack.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Brown_Eggs_6_Pack.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Brown_Eggs_6_Pack.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Burger_Buns_4_Pcs.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Burger_Buns_4_Pcs.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Burger_Buns_4_Pcs.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Burger_Buns_4_Pcs.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Butter_Croissant.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Butter_Croissant.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Butter_Croissant.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Butter_Croissant.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Cadbury_Dairy_Milk_Silk_Chocolate.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Cadbury_Dairy_Milk_Silk_Chocolate.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Cadbury_Dairy_Milk_Silk_Chocolate.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Cadbury_Dairy_Milk_Silk_Chocolate.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Chana_Dal_1kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Chana_Dal_1kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Chana_Dal_1kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Chana_Dal_1kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Cheddar_Cheese.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Cheddar_Cheese.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Cheddar_Cheese.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Cheddar_Cheese.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Cheetos_Cheese_Puffs.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Cheetos_Cheese_Puffs.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Cheetos_Cheese_Puffs.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Cheetos_Cheese_Puffs.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Chicken_Curry_Cut_1kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Chicken_Curry_Cut_1kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Chicken_Curry_Cut_1kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Chicken_Curry_Cut_1kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Choco_Chip_Cookies.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Choco_Chip_Cookies.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Choco_Chip_Cookies.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Choco_Chip_Cookies.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Chocolate_Muffin.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Chocolate_Muffin.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Chocolate_Muffin.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Chocolate_Muffin.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Classic_White_Bread.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Classic_White_Bread.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Classic_White_Bread.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Classic_White_Bread.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Coca_Cola_Original_750ml.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Coca_Cola_Original_750ml.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Coca_Cola_Original_750ml.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Coca_Cola_Original_750ml.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Coconut_Oil_500ml.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Coconut_Oil_500ml.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Coconut_Oil_500ml.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Coconut_Oil_500ml.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Dabur_Kachi_Ghani_Mustard_Oil_1L.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Dabur_Kachi_Ghani_Mustard_Oil_1L.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Dabur_Kachi_Ghani_Mustard_Oil_1L.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Dabur_Kachi_Ghani_Mustard_Oil_1L.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Doritos_Nacho_Cheese_Tortilla_Chips.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Doritos_Nacho_Cheese_Tortilla_Chips.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Doritos_Nacho_Cheese_Tortilla_Chips.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Doritos_Nacho_Cheese_Tortilla_Chips.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fortune_Sunflower_Oil_1L.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fortune_Sunflower_Oil_1L.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fortune_Sunflower_Oil_1L.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fortune_Sunflower_Oil_1L.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/French_Butter_Croissant.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/French_Butter_Croissant.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/French_Butter_Croissant.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/French_Butter_Croissant.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Chicken_Breast_500g.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Chicken_Breast_500g.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Chicken_Breast_500g.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Chicken_Breast_500g.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Cucumber.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Cucumber.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Cucumber.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Cucumber.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Curd.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Curd.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Curd.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Curd.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Hybrid_Tomato.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Hybrid_Tomato.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Hybrid_Tomato.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Hybrid_Tomato.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Malai_Paneer_200g.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Malai_Paneer_200g.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Malai_Paneer_200g.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Malai_Paneer_200g.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Mutton_Keema_500g.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Mutton_Keema_500g.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Mutton_Keema_500g.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Mutton_Keema_500g.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Robusta_Banana.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Robusta_Banana.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Rohu_Fish_1kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Rohu_Fish_1kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Rohu_Fish_1kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Rohu_Fish_1kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Spinach_Bunch.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Spinach_Bunch.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Spinach_Bunch.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Spinach_Bunch.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Strawberries.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Strawberries.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Strawberries.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fresh_Strawberries.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fruit_Cake.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fruit_Cake.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Fruit_Cake.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Fruit_Cake.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Full_Cream_Milk_1L.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Full_Cream_Milk_1L.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Full_Cream_Milk_1L.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Full_Cream_Milk_1L.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Greek_Plain_Yogurt.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Greek_Plain_Yogurt.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Greek_Plain_Yogurt.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Greek_Plain_Yogurt.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Greek_Yogurt.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Greek_Yogurt.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Greek_Yogurt.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Greek_Yogurt.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Green_Broccoli.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Green_Broccoli.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Green_Broccoli.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Green_Broccoli.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Groundnut_Oil_1L.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Groundnut_Oil_1L.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Groundnut_Oil_1L.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Groundnut_Oil_1L.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Haldiram_Aloo_Bhujia_200g.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Haldiram_Aloo_Bhujia_200g.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Haldiram_Aloo_Bhujia_200g.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Haldiram_Aloo_Bhujia_200g.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Haldiram_Khatta_Meetha_Mixture.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Haldiram_Khatta_Meetha_Mixture.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Haldiram_Khatta_Meetha_Mixture.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Haldiram_Khatta_Meetha_Mixture.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Healthy_Brown_Bread.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Healthy_Brown_Bread.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Healthy_Brown_Bread.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Healthy_Brown_Bread.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/India_Gate_Basmati_Rice_1kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/India_Gate_Basmati_Rice_1kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/India_Gate_Basmati_Rice_1kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/India_Gate_Basmati_Rice_1kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/KitKat_4_Finger_Chocolate_Wafers.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/KitKat_4_Finger_Chocolate_Wafers.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/KitKat_4_Finger_Chocolate_Wafers.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/KitKat_4_Finger_Chocolate_Wafers.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Kurkure_Green_Chutney_Style.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Kurkure_Green_Chutney_Style.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Kurkure_Green_Chutney_Style.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Kurkure_Green_Chutney_Style.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Kurkure_Masala_Munch.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Kurkure_Masala_Munch.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Kurkure_Masala_Munch.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Kurkure_Masala_Munch.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Lays_American_Style_Cream_Onion.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Lays_American_Style_Cream_Onion.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Lays_American_Style_Cream_Onion.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Lays_American_Style_Cream_Onion.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Lays_Classic_Salted_Chips.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Lays_Classic_Salted_Chips.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Lays_Classic_Salted_Chips.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Lays_Classic_Salted_Chips.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Lays_India_Magic_Masala.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Lays_India_Magic_Masala.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Lays_India_Magic_Masala.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Lays_India_Magic_Masala.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Lays_Spanish_Tomato_Tango.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Lays_Spanish_Tomato_Tango.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Lays_Spanish_Tomato_Tango.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Lays_Spanish_Tomato_Tango.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Moong_Dal_1kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Moong_Dal_1kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Moong_Dal_1kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Moong_Dal_1kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Mozzarella_Cheese.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Mozzarella_Cheese.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Mozzarella_Cheese.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Mozzarella_Cheese.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Multigrain_Bread.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Multigrain_Bread.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Multigrain_Bread.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Multigrain_Bread.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Nagpur_Oranges.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Nagpur_Oranges.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Nagpur_Oranges.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Nagpur_Oranges.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Nescafe_Cold_Coffee_250ml.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Nescafe_Cold_Coffee_250ml.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Nescafe_Cold_Coffee_250ml.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Nescafe_Cold_Coffee_250ml.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/New_Crop_Potato.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/New_Crop_Potato.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/New_Crop_Potato.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/New_Crop_Potato.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Oatmeal_Cookies.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Oatmeal_Cookies.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Oatmeal_Cookies.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Oatmeal_Cookies.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Oreo_Chocolate_Cream_Biscuits.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Oreo_Chocolate_Cream_Biscuits.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Oreo_Chocolate_Cream_Biscuits.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Oreo_Chocolate_Cream_Biscuits.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Organic_Carrot.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Organic_Carrot.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Organic_Carrot.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Organic_Carrot.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Organic_Green_Tea_25_Bags.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Organic_Green_Tea_25_Bags.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Organic_Green_Tea_25_Bags.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Organic_Green_Tea_25_Bags.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Paneer_200g.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Paneer_200g.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Paneer_200g.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Paneer_200g.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Parachute_Pure_Coconut_Oil_500ml.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Parachute_Pure_Coconut_Oil_500ml.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Parachute_Pure_Coconut_Oil_500ml.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Parachute_Pure_Coconut_Oil_500ml.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Parle_G_Gold_Biscuits.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Parle_G_Gold_Biscuits.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Parle_G_Gold_Biscuits.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Parle_G_Gold_Biscuits.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Parle_Hide_Seek_Choco_Chip.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Parle_Hide_Seek_Choco_Chip.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Parle_Hide_Seek_Choco_Chip.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Parle_Hide_Seek_Choco_Chip.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Premium_Whole_Cashews_200g.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Premium_Whole_Cashews_200g.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Premium_Whole_Cashews_200g.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Premium_Whole_Cashews_200g.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Pringles_Sour_Cream_Onion.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Pringles_Sour_Cream_Onion.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Pringles_Sour_Cream_Onion.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Pringles_Sour_Cream_Onion.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Pure_Cow_Ghee_500g.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Pure_Cow_Ghee_500g.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Pure_Cow_Ghee_500g.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Pure_Cow_Ghee_500g.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Quinoa_500g.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Quinoa_500g.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Quinoa_500g.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Quinoa_500g.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Red_Bull_Energy_Drink_250ml.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Red_Bull_Energy_Drink_250ml.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Red_Bull_Energy_Drink_250ml.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Red_Bull_Energy_Drink_250ml.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Red_Delicious_Apple.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Red_Delicious_Apple.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Red_Delicious_Apple.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Red_Delicious_Apple.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Red_Onion.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Red_Onion.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Red_Onion.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Red_Onion.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Rich_Chocolate_Muffin.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Rich_Chocolate_Muffin.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Rich_Chocolate_Muffin.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Rich_Chocolate_Muffin.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Roasted_Salted_Almonds_200g.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Roasted_Salted_Almonds_200g.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Roasted_Salted_Almonds_200g.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Roasted_Salted_Almonds_200g.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Rolled_Oats_1kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Rolled_Oats_1kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Rolled_Oats_1kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Rolled_Oats_1kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Salted_Butter.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Salted_Butter.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Salted_Butter.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Salted_Butter.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Sesame_Oil_500ml.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Sesame_Oil_500ml.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Sesame_Oil_500ml.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Sesame_Oil_500ml.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Snickers_Peanut_Chocolate_Bar.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Snickers_Peanut_Chocolate_Bar.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Snickers_Peanut_Chocolate_Bar.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Snickers_Peanut_Chocolate_Bar.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Sona_Masoori_Rice_5kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Sona_Masoori_Rice_5kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Sona_Masoori_Rice_5kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Sona_Masoori_Rice_5kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Sunfeast_Dark_Fantasy_Choco_Fills.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Sunfeast_Dark_Fantasy_Choco_Fills.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Sunfeast_Dark_Fantasy_Choco_Fills.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Sunfeast_Dark_Fantasy_Choco_Fills.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Sunflower_Oil_1L.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Sunflower_Oil_1L.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Sunflower_Oil_1L.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Sunflower_Oil_1L.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Sweet_Watermelon.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Sweet_Watermelon.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Sweet_Watermelon.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Sweet_Watermelon.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Tata_Sampann_Toor_Dal_1kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Tata_Sampann_Toor_Dal_1kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Tata_Sampann_Toor_Dal_1kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Tata_Sampann_Toor_Dal_1kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Tata_Tea_Gold_500g.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Tata_Tea_Gold_500g.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Tata_Tea_Gold_500g.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Tata_Tea_Gold_500g.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Toned_Milk.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Toned_Milk.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Toned_Milk.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Toned_Milk.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Toor_Dal_1kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Toor_Dal_1kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Toor_Dal_1kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Toor_Dal_1kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Tropicana_100_Orange_Juice_1L.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Tropicana_100_Orange_Juice_1L.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Tropicana_100_Orange_Juice_1L.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Tropicana_100_Orange_Juice_1L.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/White_Bread.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/White_Bread.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/White_Bread.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/White_Bread.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Whole_Wheat_Atta_5kg.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Whole_Wheat_Atta_5kg.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/Whole_Wheat_Atta_5kg.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/Whole_Wheat_Atta_5kg.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/alphonso_mango.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/alphonso_mango.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/public/images/products/fresh_robusta_banana.png" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/public/images/products/fresh_robusta_banana.png" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -18,10 +213,10 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 3,
-  "fromUser": false
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 3,
+  &quot;fromUser&quot;: false
+}</component>
   <component name="ProjectId" id="3HgafO6nYNmVXkEOVBgb2maQPJr" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
@@ -38,7 +233,8 @@
     "cidr.known.project.marker": "true",
     "git-widget-placeholder": "main",
     "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/Users/sai17/OneDrive/Desktop/Grocery"
+    "last_opened_file_path": "C:/Users/sai17/OneDrive/Desktop/Grocery",
+    "settings.editor.selected.configurable": "AndroidSdkUpdater"
   }
 }]]></component>
   <component name="TaskManager">
