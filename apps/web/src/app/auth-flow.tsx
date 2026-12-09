@@ -7,6 +7,12 @@ import { useAuth } from '@/lib/providers';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
+// Helper to check if an input identifier is a mobile number (never match email addresses)
+const isMobileIdentifier = (val: string) => {
+  const trimmed = val.trim();
+  return !trimmed.includes('@') && /^\+?\d[\d\s\-]{7,14}$/.test(trimmed);
+};
+
 // Helper to safely parse JSON response and handle non-JSON 404/500 HTML responses
 const safeFetchJson = async (res: Response) => {
   const text = await res.text();
@@ -270,7 +276,7 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
     setError('');
     setVerifying(true);
     const cleanMobile = email.replace(/\D/g, '');
-    const isMobile = /^\d+$/.test(cleanMobile) && cleanMobile.length >= 8;
+    const isMobile = isMobileIdentifier(email);
 
     if (isMobile) {
       try {
@@ -279,7 +285,7 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone: cleanMobile, otp: code }),
         });
-        const data = await res.json();
+        const data = await safeFetchJson(res);
         if (!res.ok) {
           setError(data.error || 'Invalid OTP. Please check the code sent to your phone.');
           setOtp(['', '', '', '', '', '']);
@@ -291,7 +297,7 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
         }
         onComplete();
       } catch (err: any) {
-        setError('Cannot connect to server. Please try again.');
+        setError(err?.message || 'Cannot connect to server. Please try again.');
         setOtp(['', '', '', '', '', '']);
       } finally {
         setVerifying(false);
@@ -305,7 +311,7 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, otp: code }),
       });
-      const data = await res.json();
+      const data = await safeFetchJson(res);
       if (!res.ok) {
         // Show the real error — wrong/expired OTP. Do NOT fall back to mock.
         setError(data.error || 'Invalid verification code. Please check your email.');
@@ -382,7 +388,7 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
     setError('');
 
     const cleanMobile = email.replace(/\D/g, '');
-    const isMobile = /^\d+$/.test(cleanMobile) && cleanMobile.length >= 8;
+    const isMobile = isMobileIdentifier(email);
 
     // Re-trigger the original request
     if (mode === 'otp' && isMobile) {
@@ -1055,7 +1061,7 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
   // ═══════════════════════════════════════════
   const isLoginOtp = mode === 'loginOtp';
   const isAdminOtp = mode === 'adminOtp';
-  const isMobileNum = /^\d+$/.test(email.replace(/\D/g, '')) && email.replace(/\D/g, '').length >= 8;
+  const isMobileNum = isMobileIdentifier(email);
   const cleanMobile = email.replace(/\D/g, '');
 
   return (
