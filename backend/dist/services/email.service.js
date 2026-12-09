@@ -5,10 +5,29 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EmailService = void 0;
 const dns_1 = __importDefault(require("dns"));
+const net_1 = __importDefault(require("net"));
 const nodemailer_1 = __importDefault(require("nodemailer"));
 // Prefer IPv4 to avoid ENETUNREACH on networks without outbound IPv6 SMTP routing
 dns_1.default.setDefaultResultOrder('ipv4first');
 class EmailService {
+    /**
+     * Resolve a hostname explicitly to an IPv4 address so cloud containers without
+     * IPv6 routing (e.g. Render) never attempt IPv6 connections (`ENETUNREACH :::0`).
+     */
+    static async resolveIpv4Host(host) {
+        if (net_1.default.isIP(host))
+            return host;
+        try {
+            const addresses = await dns_1.default.promises.resolve4(host);
+            if (addresses && addresses.length > 0) {
+                return addresses[0];
+            }
+        }
+        catch (err) {
+            console.warn(`[Email] IPv4 DNS resolve4 fallback for ${host}: ${err.message}`);
+        }
+        return host;
+    }
     /**
      * Send an email via Nodemailer SMTP, trying the configured port and falling back
      * between SMTPS (465) and STARTTLS (587) if a port is blocked by the network.
@@ -19,19 +38,20 @@ class EmailService {
             throw new Error('EMAIL_USER or EMAIL_PASS is not configured');
         }
         const host = (process.env.EMAIL_HOST || 'smtp.gmail.com').replace(/^["']|["']$/g, '').trim();
+        const connectHost = await EmailService.resolveIpv4Host(host);
         const configuredPort = parseInt(process.env.EMAIL_PORT || '465', 10);
         const isGmail = host.toLowerCase().includes('gmail');
         const candidatePorts = Array.from(new Set((isGmail ? [465, configuredPort, 587] : [configuredPort, 465, 587, 2525]).filter((p) => Number.isFinite(p) && p > 0)));
         const smtpErrors = [];
         for (const port of candidatePorts) {
             try {
-                console.log(`[Email] Attempting Nodemailer SMTP (${host}:${port}, secure=${port === 465}) → ${to}`);
+                console.log(`[Email] Attempting Nodemailer SMTP (${host} [${connectHost}]:${port}, secure=${port === 465}) → ${to}`);
                 const transporter = nodemailer_1.default.createTransport({
-                    host,
+                    host: connectHost,
                     port,
                     secure: port === 465,
                     auth: { user: senderEmail, pass: emailPass },
-                    tls: { rejectUnauthorized: false },
+                    tls: { servername: host, rejectUnauthorized: false },
                     connectionTimeout: 7000,
                     greetingTimeout: 7000,
                     socketTimeout: 9000,

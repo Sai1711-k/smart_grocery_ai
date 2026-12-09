@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.resetTransporter = exports.getTransporter = void 0;
 const dns_1 = __importDefault(require("dns"));
+const net_1 = __importDefault(require("net"));
 const nodemailer_1 = __importDefault(require("nodemailer"));
 const dotenv_1 = __importDefault(require("dotenv"));
 dotenv_1.default.config();
@@ -20,13 +21,22 @@ const getTransporter = async () => {
     if (!host || !user || !pass) {
         throw new Error('SMTP not configured. Set EMAIL_HOST, EMAIL_USER, EMAIL_PASS in .env');
     }
-    console.log(`[Email] Creating SMTP transporter: ${user} @ ${host}:${port}`);
+    let connectHost = host;
+    if (!net_1.default.isIP(host)) {
+        try {
+            const ips = await dns_1.default.promises.resolve4(host);
+            if (ips.length > 0)
+                connectHost = ips[0];
+        }
+        catch { }
+    }
+    console.log(`[Email] Creating SMTP transporter: ${user} @ ${host} [${connectHost}]:${port}`);
     transporterInstance = nodemailer_1.default.createTransport({
-        host,
+        host: connectHost,
         port,
         secure: port === 465,
         auth: { user, pass },
-        tls: { rejectUnauthorized: false },
+        tls: { servername: host, rejectUnauthorized: false },
         connectionTimeout: 7000,
         greetingTimeout: 7000,
         socketTimeout: 9000,

@@ -1,4 +1,5 @@
 import dns from 'dns';
+import net from 'net';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 
@@ -19,14 +20,22 @@ export const getTransporter = async () => {
     throw new Error('SMTP not configured. Set EMAIL_HOST, EMAIL_USER, EMAIL_PASS in .env');
   }
 
-  console.log(`[Email] Creating SMTP transporter: ${user} @ ${host}:${port}`);
+  let connectHost = host;
+  if (!net.isIP(host)) {
+    try {
+      const ips = await dns.promises.resolve4(host);
+      if (ips.length > 0) connectHost = ips[0];
+    } catch {}
+  }
+
+  console.log(`[Email] Creating SMTP transporter: ${user} @ ${host} [${connectHost}]:${port}`);
 
   transporterInstance = nodemailer.createTransport({
-    host,
+    host: connectHost,
     port,
     secure: port === 465,
     auth: { user, pass },
-    tls: { rejectUnauthorized: false },
+    tls: { servername: host, rejectUnauthorized: false },
     connectionTimeout: 7000,
     greetingTimeout: 7000,
     socketTimeout: 9000,

@@ -1,10 +1,28 @@
 import dns from 'dns';
+import net from 'net';
 import nodemailer from 'nodemailer';
 
 // Prefer IPv4 to avoid ENETUNREACH on networks without outbound IPv6 SMTP routing
 dns.setDefaultResultOrder('ipv4first');
 
 export class EmailService {
+  /**
+   * Resolve a hostname explicitly to an IPv4 address so cloud containers without
+   * IPv6 routing (e.g. Render) never attempt IPv6 connections (`ENETUNREACH :::0`).
+   */
+  private static async resolveIpv4Host(host: string): Promise<string> {
+    if (net.isIP(host)) return host;
+    try {
+      const addresses = await dns.promises.resolve4(host);
+      if (addresses && addresses.length > 0) {
+        return addresses[0];
+      }
+    } catch (err: any) {
+      console.warn(`[Email] IPv4 DNS resolve4 fallback for ${host}: ${err.message}`);
+    }
+    return host;
+  }
+
   /**
    * Send an email via Nodemailer SMTP, trying the configured port and falling back
    * between SMTPS (465) and STARTTLS (587) if a port is blocked by the network.
@@ -22,6 +40,7 @@ export class EmailService {
     }
 
     const host = (process.env.EMAIL_HOST || 'smtp.gmail.com').replace(/^["']|["']$/g, '').trim();
+    const connectHost = await EmailService.resolveIpv4Host(host);
     const configuredPort = parseInt(process.env.EMAIL_PORT || '465', 10);
     const isGmail = host.toLowerCase().includes('gmail');
     const candidatePorts = Array.from(
@@ -35,17 +54,17 @@ export class EmailService {
     const smtpErrors: string[] = [];
     for (const port of candidatePorts) {
       try {
-        console.log(`[Email] Attempting Nodemailer SMTP (${host}:${port}, secure=${port === 465}) → ${to}`);
+        console.log(`[Email] Attempting Nodemailer SMTP (${host} [${connectHost}]:${port}, secure=${port === 465}) → ${to}`);
         const transporter = nodemailer.createTransport({
-          host,
+          host: connectHost,
           port,
           secure: port === 465,
           auth: { user: senderEmail, pass: emailPass },
-          tls: { rejectUnauthorized: false },
+          tls: { servername: host, rejectUnauthorized: false },
           connectionTimeout: 7000,
           greetingTimeout: 7000,
           socketTimeout: 9000,
-        });
+        } as any);
         await transporter.sendMail({
           from: `"FreshCart Grocery" <${senderEmail}>`,
           to,
