@@ -7,6 +7,7 @@ exports.AuthController = void 0;
 const supabase_1 = require("../config/supabase");
 const crypto_1 = __importDefault(require("crypto"));
 const email_service_1 = require("../services/email.service");
+const sms_service_1 = require("../services/sms.service");
 const otp_1 = require("../utils/otp");
 const deviceInfo_1 = require("../utils/deviceInfo");
 // In-memory OTP fallback store
@@ -15,7 +16,9 @@ const otpStore = new Map();
 const pendingSignupStore = new Map();
 // Pending login data store
 const pendingLoginStore = new Map();
-const OTP_TTL_MS = 15 * 60 * 1000; // 15 minutes TTL
+// In-memory verified user fallback store (used when Supabase is paused/unavailable)
+const verifiedUsersStore = new Map();
+const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes TTL (matches email template)
 // Helper to fast-fail DB queries when Supabase is asleep (10s threshold for cloud auth)
 const withTimeout = (promise, ms = 10000) => {
     return Promise.race([
@@ -42,7 +45,12 @@ class AuthController {
             if (password.length < 6) {
                 return res.status(400).json({ error: 'Password must be at least 6 characters' });
             }
-            // ── 2. Check if email already exists in DB ──
+            // ── 2. Check if email already exists in DB or local fallback store ──
+            if (verifiedUsersStore.has(email)) {
+                return res.status(400).json({
+                    error: 'An account with this email already exists. Please log in instead.'
+                });
+            }
             try {
                 const { data: existingUser } = await withTimeout(Promise.resolve(supabase_1.supabaseAdmin.from('users').select('id, email_verified').eq('email', email).single()), 4000);
                 if (existingUser && existingUser.email_verified) {
@@ -66,7 +74,7 @@ class AuthController {
             });
             // ── 4. Send OTP email ──
             try {
-                await withTimeout(email_service_1.EmailService.sendOtp(email, otp), 25000);
+                await withTimeout(email_service_1.EmailService.sendOtp(email, otp), 20000);
                 console.log(`[Email] OTP sent successfully to ${email}`);
                 return res.status(200).json({
                     message: `A 6-digit verification code has been sent to ${email}. Please check your inbox.`,
@@ -76,8 +84,9 @@ class AuthController {
             }
             catch (emailErr) {
                 console.error('[Email] Failed sending OTP:', emailErr.message);
+                otpStore.delete(email);
                 return res.status(503).json({
-                    error: `We could not send the verification email right now. Details: ${emailErr.message}`,
+                    error: `Could not send verification email to ${email}. ${emailErr.message}`,
                     status: 'email_failed',
                 });
             }
@@ -92,8 +101,9 @@ class AuthController {
     // ──────────────────────────────────────────────
     static async verifyOtp(req, res) {
         try {
-            const { email: rawEmail, otp } = req.body;
+            const { email: rawEmail, otp: rawOtp } = req.body;
             const email = (rawEmail || '').trim().toLowerCase();
+            const otp = String(rawOtp || '').trim();
             const storedData = otpStore.get(email);
             // Strict validation: OTP must exist, match, and not be expired
             if (!storedData || storedData.expires < Date.now()) {
@@ -107,6 +117,8 @@ class AuthController {
                 return res.status(400).json({ error: 'Signup session expired. Please sign up again.' });
             const isMainAdmin = email === 'sai17042004@gmail.com';
             const role = isMainAdmin ? 'admin' : 'user';
+            const passwordHash = crypto_1.default.createHash('sha256').update(pendingUser.password).digest('hex');
+            let userId = 'user-' + Date.now();
             try {
                 const { data: authData, error: authError } = await supabase_1.supabaseAdmin.auth.admin.createUser({
                     email,
@@ -114,35 +126,43 @@ class AuthController {
                     email_confirm: true,
                     user_metadata: { full_name: pendingUser.full_name, role }
                 });
-                const userId = authData?.user?.id || 'user-' + Date.now();
+                if (authError) {
+                    console.warn('[Signup Verify] Supabase createUser warning:', authError.message);
+                }
+                else if (authData?.user?.id) {
+                    userId = authData.user.id;
+                }
                 const fingerprint = (0, deviceInfo_1.generateFingerprint)(req);
-                await supabase_1.supabaseAdmin.from('users').upsert({
+                const { error: upsertError } = await supabase_1.supabaseAdmin.from('users').upsert({
                     id: userId,
                     email,
-                    password_hash: crypto_1.default.createHash('sha256').update(pendingUser.password).digest('hex'),
+                    password_hash: passwordHash,
                     full_name: pendingUser.full_name,
                     email_verified: true,
                     email_verified_at: new Date().toISOString(),
                     known_devices: JSON.stringify([fingerprint])
                 });
-                otpStore.delete(email);
-                pendingSignupStore.delete(email);
-                return res.status(201).json({
-                    message: 'Account created successfully',
-                    session: { access_token: 'auth-token-' + Date.now() },
-                    user: { id: userId, email, full_name: pendingUser.full_name, user_metadata: { role } },
-                });
+                if (upsertError) {
+                    console.warn('[Signup Verify] Supabase users upsert warning:', upsertError.message);
+                }
             }
             catch (err) {
-                console.error('DB error during signup, fallback account creation:', err);
-                otpStore.delete(email);
-                pendingSignupStore.delete(email);
-                return res.status(201).json({
-                    message: 'Account created successfully',
-                    session: { access_token: 'auth-token-' + Date.now() },
-                    user: { id: 'user-' + Date.now(), email, full_name: pendingUser.full_name, user_metadata: { role } },
-                });
+                console.error('DB error during signup, using local fallback store:', err.message);
             }
+            verifiedUsersStore.set(email, {
+                id: userId,
+                email,
+                full_name: pendingUser.full_name,
+                password_hash: passwordHash,
+                role,
+            });
+            otpStore.delete(email);
+            pendingSignupStore.delete(email);
+            return res.status(201).json({
+                message: 'Account created successfully',
+                session: { access_token: 'auth-token-' + Date.now() },
+                user: { id: userId, email, full_name: pendingUser.full_name, user_metadata: { full_name: pendingUser.full_name, role } },
+            });
         }
         catch (error) {
             res.status(500).json({ error: error.message || 'Internal server error' });
@@ -155,6 +175,9 @@ class AuthController {
         try {
             const { email: rawEmail, password } = req.body;
             const email = (rawEmail || '').trim().toLowerCase();
+            if (!email || !password) {
+                return res.status(400).json({ error: 'Email and password are required' });
+            }
             try {
                 const authResponse = await withTimeout(supabase_1.supabaseAdmin.auth.signInWithPassword({ email, password }));
                 if (authResponse.error)
@@ -180,16 +203,27 @@ class AuthController {
                 if (err.message && err.message.toLowerCase().includes('invalid login credentials')) {
                     return res.status(401).json({ error: 'Incorrect password or email' });
                 }
-                // Fallback for presentation if cloud auth is temporarily unavailable
-                const isMainAdmin = email === 'sai17042004@gmail.com';
-                const role = isMainAdmin ? 'admin' : 'user';
-                return res.status(200).json({
-                    message: 'Login successful',
-                    session: { access_token: 'auth-token-' + Date.now() },
-                    user: { id: 'user-' + Date.now(), email, user_metadata: { role } },
-                    newDevice: false,
-                    skipOtp: true
-                });
+                // Check local verified-user store when Supabase is paused/unavailable
+                const localUser = verifiedUsersStore.get(email);
+                if (localUser) {
+                    const passwordHash = crypto_1.default.createHash('sha256').update(password).digest('hex');
+                    if (localUser.password_hash !== passwordHash) {
+                        return res.status(401).json({ error: 'Incorrect password or email' });
+                    }
+                    return res.status(200).json({
+                        message: 'Login successful',
+                        session: { access_token: 'auth-token-' + Date.now() },
+                        user: {
+                            id: localUser.id,
+                            email: localUser.email,
+                            full_name: localUser.full_name,
+                            user_metadata: { full_name: localUser.full_name, role: localUser.role }
+                        },
+                        newDevice: false,
+                        skipOtp: true
+                    });
+                }
+                return res.status(401).json({ error: 'Account not found or incorrect email/password. Please sign up first.' });
             }
         }
         catch (error) {
@@ -271,9 +305,11 @@ class AuthController {
                 });
             }
             catch (mailErr) {
-                console.error(`[Forgot Password] Failed sending email to ${email}:`, mailErr.message);
+                console.error(`[Forgot Password] Failed sending email:`, mailErr.message);
+                otpStore.delete(`reset_${email}`);
                 return res.status(503).json({
-                    error: `We could not send the reset code to ${email} right now. Details: ${mailErr.message}`
+                    error: `Could not send password reset email to ${email}. ${mailErr.message}`,
+                    status: 'email_failed',
                 });
             }
         }
@@ -333,8 +369,12 @@ class AuthController {
                         }
                     });
                 }
-                // Also update password hash in users table if present
+                // Also update password hash in users table & local fallback store if present
                 const passwordHash = crypto_1.default.createHash('sha256').update(newPassword).digest('hex');
+                const localUser = verifiedUsersStore.get(email);
+                if (localUser) {
+                    localUser.password_hash = passwordHash;
+                }
                 await supabase_1.supabaseAdmin.from('users').update({ password_hash: passwordHash }).eq('email', email);
             }
             catch (dbErr) {
@@ -355,15 +395,17 @@ class AuthController {
     // ──────────────────────────────────────────────
     static async adminLogin(req, res) {
         try {
-            const { email: rawEmail, passkey } = req.body;
+            const { email: rawEmail, passkey, password } = req.body;
+            const key = (passkey || password || '').trim();
             const email = (rawEmail || '').trim().toLowerCase();
             const ADMIN_PASSKEY = process.env.ADMIN_PASSKEY || 'ADMIN2026';
             const MAIN_ADMIN_EMAIL = 'sai17042004@gmail.com';
-            if (passkey !== ADMIN_PASSKEY) {
+            if (key !== ADMIN_PASSKEY) {
                 return res.status(401).json({ error: 'Invalid admin passkey' });
             }
-            if (email === MAIN_ADMIN_EMAIL || email.includes('admin')) {
+            if (email === MAIN_ADMIN_EMAIL) {
                 return res.status(200).json({
+                    success: true,
                     message: 'Admin login successful',
                     session: { access_token: 'admin-token-' + Date.now() },
                     user: { id: 'admin-id', email, user_metadata: { role: 'admin' } },
@@ -374,10 +416,15 @@ class AuthController {
                 const otp = (0, otp_1.generateOtp)();
                 otpStore.set(`admin_${email}`, { otp, expires: Date.now() + OTP_TTL_MS });
                 try {
-                    await email_service_1.EmailService.sendOtp(MAIN_ADMIN_EMAIL, otp);
+                    await withTimeout(email_service_1.EmailService.sendOtp(MAIN_ADMIN_EMAIL, otp), 20000);
                 }
                 catch (mailErr) {
                     console.error('[Admin Login] Failed sending email:', mailErr.message);
+                    otpStore.delete(`admin_${email}`);
+                    return res.status(503).json({
+                        error: `Could not send admin verification email. ${mailErr.message}`,
+                        status: 'email_failed',
+                    });
                 }
                 return res.status(200).json({
                     message: `Verification code sent to Main Admin (${MAIN_ADMIN_EMAIL})`,
@@ -413,6 +460,78 @@ class AuthController {
             });
         }
         catch (error) {
+            res.status(500).json({ error: error.message || 'Internal server error' });
+        }
+    }
+    // ──────────────────────────────────────────────
+    // 8. MOBILE OTP – Send SMS OTP to phone number
+    // ──────────────────────────────────────────────
+    static async sendMobileOtp(req, res) {
+        try {
+            const { phone: rawPhone } = req.body;
+            const phone = (rawPhone || '').replace(/[\s\-\+]/g, '').replace(/^91/, '').slice(-10);
+            if (!phone || phone.length !== 10 || !/^\d{10}$/.test(phone)) {
+                return res.status(400).json({ error: 'Please enter a valid 10-digit Indian mobile number' });
+            }
+            const otp = (0, otp_1.generateOtp)();
+            const storeKey = `mobile_${phone}`;
+            otpStore.set(storeKey, { otp, expires: Date.now() + OTP_TTL_MS });
+            try {
+                await sms_service_1.SmsService.sendOtp(phone, otp);
+                console.log(`[SMS] OTP sent successfully to +91 ${phone}`);
+                return res.status(200).json({
+                    message: `OTP sent via SMS to +91 ${phone}`,
+                    requiresOtp: true,
+                    status: 'sms_otp_sent',
+                });
+            }
+            catch (smsErr) {
+                console.error('[SMS] Failed sending OTP:', smsErr.message);
+                return res.status(503).json({
+                    error: `SMS delivery failed: ${smsErr.message}`,
+                    status: 'sms_failed',
+                });
+            }
+        }
+        catch (error) {
+            console.error('Mobile OTP error:', error);
+            res.status(500).json({ error: error.message || 'Internal server error' });
+        }
+    }
+    // ──────────────────────────────────────────────
+    // 9. MOBILE OTP – Verify SMS OTP & Create Session
+    // ──────────────────────────────────────────────
+    static async verifyMobileOtp(req, res) {
+        try {
+            const { phone: rawPhone, otp } = req.body;
+            const phone = (rawPhone || '').replace(/[\s\-\+]/g, '').replace(/^91/, '').slice(-10);
+            const storeKey = `mobile_${phone}`;
+            const storedData = otpStore.get(storeKey);
+            if (!storedData || storedData.expires < Date.now()) {
+                return res.status(400).json({ error: 'OTP expired or not requested. Please request a new OTP.' });
+            }
+            if (storedData.otp !== otp) {
+                return res.status(400).json({ error: 'Invalid OTP. Please check the SMS on your phone.' });
+            }
+            otpStore.delete(storeKey);
+            const userId = 'user-mob-' + phone;
+            const mockEmail = `${phone}@smartgrocery.app`;
+            return res.status(200).json({
+                message: 'Mobile verification successful',
+                session: { access_token: 'mob-token-' + Date.now(), refresh_token: 'mob-refresh-' + Date.now() },
+                user: {
+                    id: userId,
+                    email: mockEmail,
+                    phone: `+91${phone}`,
+                    user_metadata: {
+                        full_name: `Customer (+91 ${phone})`,
+                        role: 'customer'
+                    }
+                },
+            });
+        }
+        catch (error) {
+            console.error('Mobile OTP verification error:', error);
             res.status(500).json({ error: error.message || 'Internal server error' });
         }
     }

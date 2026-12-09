@@ -12,8 +12,10 @@ const otpStore = new Map<string, { otp: string; expires: number }>();
 const pendingSignupStore = new Map<string, { password: string; full_name: string; expires: number }>();
 // Pending login data store
 const pendingLoginStore = new Map<string, { session: any; user: any; fingerprint: string; expires: number }>();
+// In-memory verified user fallback store (used when Supabase is paused/unavailable)
+const verifiedUsersStore = new Map<string, { id: string; email: string; full_name: string; password_hash: string; role: string }>();
 
-const OTP_TTL_MS = 15 * 60 * 1000; // 15 minutes TTL
+const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes TTL (matches email template)
 
 // Helper to fast-fail DB queries when Supabase is asleep (10s threshold for cloud auth)
 const withTimeout = <T>(promise: Promise<T>, ms: number = 10000): Promise<T> => {
@@ -45,7 +47,13 @@ export class AuthController {
         return res.status(400).json({ error: 'Password must be at least 6 characters' });
       }
 
-      // ── 2. Check if email already exists in DB ──
+      // ── 2. Check if email already exists in DB or local fallback store ──
+      if (verifiedUsersStore.has(email)) {
+        return res.status(400).json({
+          error: 'An account with this email already exists. Please log in instead.'
+        });
+      }
+
       try {
         const { data: existingUser } = await withTimeout(
           Promise.resolve(supabaseAdmin.from('users').select('id, email_verified').eq('email', email).single()),
@@ -74,11 +82,7 @@ export class AuthController {
 
       // ── 4. Send OTP email ──
       try {
-        console.log(`\n=================================================`);
-        console.log(`[DEVELOPMENT] OTP for ${email} is: ${otp}`);
-        console.log(`=================================================\n`);
-        
-        await withTimeout(EmailService.sendOtp(email, otp), 25000);
+        await withTimeout(EmailService.sendOtp(email, otp), 20000);
         console.log(`[Email] OTP sent successfully to ${email}`);
         return res.status(200).json({
           message: `A 6-digit verification code has been sent to ${email}. Please check your inbox.`,
@@ -86,11 +90,11 @@ export class AuthController {
           status: 'otp_sent',
         });
       } catch (emailErr: any) {
-        console.error('[Email] Failed sending OTP, bypassing for dev:', emailErr.message);
-        return res.status(200).json({
-          message: `(Dev Mode) Email failed but OTP is in console. OTP is: ${otp}`,
-          requiresOtp: true,
-          status: 'otp_sent',
+        console.error('[Email] Failed sending OTP:', emailErr.message);
+        otpStore.delete(email);
+        return res.status(503).json({
+          error: `Could not send verification email to ${email}. ${emailErr.message}`,
+          status: 'email_failed',
         });
       }
     } catch (error: any) {
@@ -104,8 +108,9 @@ export class AuthController {
   // ──────────────────────────────────────────────
   static async verifyOtp(req: Request, res: Response) {
     try {
-      const { email: rawEmail, otp } = req.body;
+      const { email: rawEmail, otp: rawOtp } = req.body;
       const email = (rawEmail || '').trim().toLowerCase();
+      const otp = String(rawOtp || '').trim();
       const storedData = otpStore.get(email);
 
       // Strict validation: OTP must exist, match, and not be expired
@@ -121,7 +126,9 @@ export class AuthController {
 
       const isMainAdmin = email === 'sai17042004@gmail.com';
       const role = isMainAdmin ? 'admin' : 'user';
+      const passwordHash = crypto.createHash('sha256').update(pendingUser.password).digest('hex');
 
+      let userId = 'user-' + Date.now();
       try {
         const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
           email,
@@ -130,38 +137,46 @@ export class AuthController {
           user_metadata: { full_name: pendingUser.full_name, role }
         });
 
-        const userId = authData?.user?.id || 'user-' + Date.now();
+        if (authError) {
+          console.warn('[Signup Verify] Supabase createUser warning:', authError.message);
+        } else if (authData?.user?.id) {
+          userId = authData.user.id;
+        }
+
         const fingerprint = generateFingerprint(req);
-        
-        await supabaseAdmin.from('users').upsert({
+
+        const { error: upsertError } = await supabaseAdmin.from('users').upsert({
           id: userId,
           email,
-          password_hash: crypto.createHash('sha256').update(pendingUser.password).digest('hex'),
+          password_hash: passwordHash,
           full_name: pendingUser.full_name,
           email_verified: true,
           email_verified_at: new Date().toISOString(),
           known_devices: JSON.stringify([fingerprint])
         });
-
-        otpStore.delete(email);
-        pendingSignupStore.delete(email);
-
-        return res.status(201).json({
-          message: 'Account created successfully',
-          session: { access_token: 'auth-token-' + Date.now() },
-          user: { id: userId, email, full_name: pendingUser.full_name, user_metadata: { role } },
-        });
+        if (upsertError) {
+          console.warn('[Signup Verify] Supabase users upsert warning:', upsertError.message);
+        }
       } catch (err: any) {
-        console.error('DB error during signup, fallback account creation:', err);
-        otpStore.delete(email);
-        pendingSignupStore.delete(email);
-
-        return res.status(201).json({
-          message: 'Account created successfully',
-          session: { access_token: 'auth-token-' + Date.now() },
-          user: { id: 'user-' + Date.now(), email, full_name: pendingUser.full_name, user_metadata: { role } },
-        });
+        console.error('DB error during signup, using local fallback store:', err.message);
       }
+
+      verifiedUsersStore.set(email, {
+        id: userId,
+        email,
+        full_name: pendingUser.full_name,
+        password_hash: passwordHash,
+        role,
+      });
+
+      otpStore.delete(email);
+      pendingSignupStore.delete(email);
+
+      return res.status(201).json({
+        message: 'Account created successfully',
+        session: { access_token: 'auth-token-' + Date.now() },
+        user: { id: userId, email, full_name: pendingUser.full_name, user_metadata: { full_name: pendingUser.full_name, role } },
+      });
     } catch (error: any) {
       res.status(500).json({ error: error.message || 'Internal server error' });
     }
@@ -174,49 +189,63 @@ export class AuthController {
     try {
       const { email: rawEmail, password } = req.body;
       const email = (rawEmail || '').trim().toLowerCase();
-      
+
+      if (!email || !password) {
+        return res.status(400).json({ error: 'Email and password are required' });
+      }
+
       try {
         const authResponse = await withTimeout(
           supabaseAdmin.auth.signInWithPassword({ email, password })
         ) as any;
-        
+
         if (authResponse.error) throw authResponse.error;
-        
+
         const isMainAdmin = email === 'sai17042004@gmail.com';
         const role = isMainAdmin ? 'admin' : (authResponse.data.user.user_metadata?.role || 'user');
 
-        return res.status(200).json({ 
-          message: 'Login successful', 
-          session: authResponse.data.session, 
+        return res.status(200).json({
+          message: 'Login successful',
+          session: authResponse.data.session,
           user: {
             ...authResponse.data.user,
             user_metadata: {
               ...authResponse.data.user.user_metadata,
               role
             }
-          }, 
+          },
           newDevice: false,
           skipOtp: true
         });
-        
       } catch (err: any) {
         console.error('Login auth error:', err.message);
-        
+
         if (err.message && err.message.toLowerCase().includes('invalid login credentials')) {
           return res.status(401).json({ error: 'Incorrect password or email' });
         }
 
-        // Fallback for presentation if cloud auth is temporarily unavailable
-        const isMainAdmin = email === 'sai17042004@gmail.com';
-        const role = isMainAdmin ? 'admin' : 'user';
+        // Check local verified-user store when Supabase is paused/unavailable
+        const localUser = verifiedUsersStore.get(email);
+        if (localUser) {
+          const passwordHash = crypto.createHash('sha256').update(password).digest('hex');
+          if (localUser.password_hash !== passwordHash) {
+            return res.status(401).json({ error: 'Incorrect password or email' });
+          }
+          return res.status(200).json({
+            message: 'Login successful',
+            session: { access_token: 'auth-token-' + Date.now() },
+            user: {
+              id: localUser.id,
+              email: localUser.email,
+              full_name: localUser.full_name,
+              user_metadata: { full_name: localUser.full_name, role: localUser.role }
+            },
+            newDevice: false,
+            skipOtp: true
+          });
+        }
 
-        return res.status(200).json({
-          message: 'Login successful',
-          session: { access_token: 'auth-token-' + Date.now() },
-          user: { id: 'user-' + Date.now(), email, user_metadata: { role } },
-          newDevice: false,
-          skipOtp: true
-        });
+        return res.status(401).json({ error: 'Account not found or incorrect email/password. Please sign up first.' });
       }
     } catch (error: any) {
       res.status(500).json({ error: error.message || 'Internal server error' });
@@ -298,10 +327,6 @@ export class AuthController {
 
       // Send the real 6-digit OTP to the user's email inbox
       try {
-        console.log(`\n=================================================`);
-        console.log(`[DEVELOPMENT] Forgot Password OTP for ${email} is: ${otp}`);
-        console.log(`=================================================\n`);
-        
         await withTimeout(EmailService.sendOtp(email, otp), 20000);
         console.log(`[Forgot Password] Real OTP successfully sent to ${email}`);
         return res.status(200).json({
@@ -309,10 +334,11 @@ export class AuthController {
           email
         });
       } catch (mailErr: any) {
-        console.error(`[Forgot Password] Failed sending email, bypassing for dev:`, mailErr.message);
-        return res.status(200).json({
-          message: `(Dev Mode) Email failed but OTP is in console. OTP is: ${otp}`,
-          email
+        console.error(`[Forgot Password] Failed sending email:`, mailErr.message);
+        otpStore.delete(`reset_${email}`);
+        return res.status(503).json({
+          error: `Could not send password reset email to ${email}. ${mailErr.message}`,
+          status: 'email_failed',
         });
       }
     } catch (error: any) {
@@ -379,8 +405,12 @@ export class AuthController {
           });
         }
 
-        // Also update password hash in users table if present
+        // Also update password hash in users table & local fallback store if present
         const passwordHash = crypto.createHash('sha256').update(newPassword).digest('hex');
+        const localUser = verifiedUsersStore.get(email);
+        if (localUser) {
+          localUser.password_hash = passwordHash;
+        }
         await supabaseAdmin.from('users').update({ password_hash: passwordHash }).eq('email', email);
 
       } catch (dbErr: any) {
@@ -403,17 +433,19 @@ export class AuthController {
   // ──────────────────────────────────────────────
   static async adminLogin(req: Request, res: Response) {
     try {
-      const { email: rawEmail, passkey } = req.body;
+      const { email: rawEmail, passkey, password } = req.body;
+      const key = (passkey || password || '').trim();
       const email = (rawEmail || '').trim().toLowerCase();
       const ADMIN_PASSKEY = process.env.ADMIN_PASSKEY || 'ADMIN2026';
       const MAIN_ADMIN_EMAIL = 'sai17042004@gmail.com';
 
-      if (passkey !== ADMIN_PASSKEY) {
+      if (key !== ADMIN_PASSKEY) {
         return res.status(401).json({ error: 'Invalid admin passkey' });
       }
 
-      if (email === MAIN_ADMIN_EMAIL || email.includes('admin')) {
+      if (email === MAIN_ADMIN_EMAIL) {
         return res.status(200).json({
+          success: true,
           message: 'Admin login successful',
           session: { access_token: 'admin-token-' + Date.now() },
           user: { id: 'admin-id', email, user_metadata: { role: 'admin' } },
@@ -424,9 +456,14 @@ export class AuthController {
         otpStore.set(`admin_${email}`, { otp, expires: Date.now() + OTP_TTL_MS });
 
         try {
-          await EmailService.sendOtp(MAIN_ADMIN_EMAIL, otp);
+          await withTimeout(EmailService.sendOtp(MAIN_ADMIN_EMAIL, otp), 20000);
         } catch (mailErr: any) {
           console.error('[Admin Login] Failed sending email:', mailErr.message);
+          otpStore.delete(`admin_${email}`);
+          return res.status(503).json({
+            error: `Could not send admin verification email. ${mailErr.message}`,
+            status: 'email_failed',
+          });
         }
 
         return res.status(200).json({

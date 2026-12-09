@@ -10,6 +10,9 @@ router.post('/signup/verify', auth_controller_1.AuthController.verifyOtp);
 // Login flow (device detection middleware attached)
 router.post('/login', deviceDetection_1.deviceDetection, auth_controller_1.AuthController.login);
 router.post('/login/verify', auth_controller_1.AuthController.verifyLoginOtp);
+// Mobile number + SMS OTP flow
+router.post('/mobile/send-otp', auth_controller_1.AuthController.sendMobileOtp);
+router.post('/mobile/verify-otp', auth_controller_1.AuthController.verifyMobileOtp);
 // Forgot password flow
 router.post('/forgot-password', auth_controller_1.AuthController.forgotPassword);
 router.post('/reset-password', auth_controller_1.AuthController.resetPassword);

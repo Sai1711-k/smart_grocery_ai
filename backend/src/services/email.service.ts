@@ -1,7 +1,64 @@
+import dns from 'dns';
 import nodemailer from 'nodemailer';
-import { supabaseAdmin } from '../config/supabase';
+
+// Prefer IPv4 to avoid ENETUNREACH on networks without outbound IPv6 SMTP routing
+dns.setDefaultResultOrder('ipv4first');
 
 export class EmailService {
+  /**
+   * Send an email via Nodemailer SMTP, trying the configured port and falling back
+   * between SMTPS (465) and STARTTLS (587) if a port is blocked by the network.
+   */
+  private static async sendViaSmtp(
+    senderEmail: string,
+    to: string,
+    subject: string,
+    html: string,
+    text: string
+  ): Promise<void> {
+    const emailPass = (process.env.EMAIL_PASS || '').replace(/^["']|["']$/g, '').trim();
+    if (!senderEmail || !emailPass) {
+      throw new Error('EMAIL_USER or EMAIL_PASS is not configured');
+    }
+
+    const host = (process.env.EMAIL_HOST || 'smtp.gmail.com').replace(/^["']|["']$/g, '').trim();
+    const configuredPort = parseInt(process.env.EMAIL_PORT || '465', 10);
+    const candidatePorts = Array.from(
+      new Set([configuredPort, 465, 587].filter((p) => Number.isFinite(p) && p > 0))
+    );
+
+    const smtpErrors: string[] = [];
+    for (const port of candidatePorts) {
+      try {
+        console.log(`[Email] Attempting Nodemailer SMTP (${host}:${port}, secure=${port === 465}) → ${to}`);
+        const transporter = nodemailer.createTransport({
+          host,
+          port,
+          secure: port === 465,
+          auth: { user: senderEmail, pass: emailPass },
+          tls: { rejectUnauthorized: false },
+          connectionTimeout: 6000,
+          greetingTimeout: 6000,
+          socketTimeout: 8000,
+        });
+        await transporter.sendMail({
+          from: `"FreshCart Grocery" <${senderEmail}>`,
+          to,
+          subject,
+          html,
+          text,
+        });
+        console.log(`[Email] ✅ Nodemailer SMTP sent to ${to} via ${host}:${port}`);
+        return;
+      } catch (err: any) {
+        const msg = `${host}:${port} failed: ${err.message}`;
+        console.error(`[Email] ⚠️ ${msg}`);
+        smtpErrors.push(msg);
+      }
+    }
+
+    throw new Error(smtpErrors.join(' ; '));
+  }
   /**
    * Send an OTP verification code to the given email address.
    */
@@ -134,49 +191,15 @@ export class EmailService {
       }
     }
 
-    // ── 4. Supabase Auth Cloud Email Trigger ─────────────────────────────────
+    // ── 4. Standard Nodemailer SMTP (Gmail / Custom Host) ───────────────────
     try {
-      console.log(`[Email] Attempting Supabase Auth Cloud Email → ${email}`);
-      const controller = new AbortController();
-      const id = setTimeout(() => controller.abort(), 5000);
-      const { error: supaErr } = await supabaseAdmin.auth.signInWithOtp({ email });
-      clearTimeout(id);
-      
-      if (!supaErr) {
-        console.log(`[Email] ✅ Supabase Auth cloud email triggered to ${email}`);
-        return;
-      }
-      const msg = `Supabase Auth returned error: ${supaErr.message}`;
-      console.error(`[Email] ⚠️ ${msg}`);
-      errors.push(msg);
-    } catch (supaErr: any) {
-      const msg = `Supabase Auth exception: ${supaErr.message}`;
-      console.error(`[Email] ⚠️ ${msg}`);
-      errors.push(msg);
-    }
-
-    // ── 5. Standard Nodemailer SMTP ──────────────────────────────────────────
-    try {
-      console.log(`[Email] Attempting Nodemailer SMTP → ${email}`);
-      const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-          user: senderEmail,
-          pass: (process.env.EMAIL_PASS || '').replace(/^["']|["']$/g, '').trim(),
-        },
-        tls: { rejectUnauthorized: false },
-        connectionTimeout: 5000,
-        greetingTimeout: 5000,
-        socketTimeout: 5000,
-      });
-      await transporter.sendMail({
-        from: `"FreshCart" <${senderEmail}>`,
-        to: email,
-        subject: 'Your FreshCart Verification Code',
+      await EmailService.sendViaSmtp(
+        senderEmail,
+        email,
+        'Your FreshCart Verification Code',
         html,
-        text: `Your FreshCart OTP is ${otp}. It expires in 10 minutes.`,
-      });
-      console.log(`[Email] ✅ Nodemailer SMTP sent to ${email}`);
+        `Your FreshCart OTP is ${otp}. It expires in 10 minutes.`
+      );
       return;
     } catch (smtpErr: any) {
       const msg = `Nodemailer SMTP failed: ${smtpErr.message}`;
@@ -193,15 +216,6 @@ export class EmailService {
    */
   static async sendNewDeviceAlert(email: string): Promise<void> {
     const senderEmail = (process.env.EMAIL_USER || 'sai17042004@gmail.com').replace(/^["']|["']$/g, '').trim();
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: senderEmail,
-        pass: (process.env.EMAIL_PASS || '').replace(/^["']|["']$/g, '').trim(),
-      },
-      tls: { rejectUnauthorized: false },
-    });
-
     const html = `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: auto; padding: 32px; border: 1px solid #e0e0e0; border-radius: 12px;">
         <h2 style="color: #1a1a2e;">🔔 New Device Login</h2>
@@ -211,12 +225,12 @@ export class EmailService {
       </div>
     `;
 
-    await transporter.sendMail({
-      from: `"FreshCart" <${senderEmail}>`,
-      to: email,
-      subject: '⚠️ New Device Detected on Your FreshCart Account',
+    await EmailService.sendViaSmtp(
+      senderEmail,
+      email,
+      '⚠️ New Device Detected on Your FreshCart Account',
       html,
-      text: 'A login attempt from a new device was detected on your FreshCart account.',
-    });
+      'A login attempt from a new device was detected on your FreshCart account.'
+    );
   }
 }

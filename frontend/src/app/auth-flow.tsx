@@ -32,7 +32,7 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
   const [resendTimer, setResendTimer] = useState(0);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const [generatedOtp, setGeneratedOtp] = useState('582914');
+  // OTP is generated server-side — never stored or displayed in frontend
 
   // Countdown for resend
   useEffect(() => {
@@ -59,29 +59,32 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
       return;
     }
     
-    // Instant UI Navigation (<30ms)
+    setSending(true);
     setInfo('');
     setError('');
-    setMode('otp');
-    setResendTimer(60);
-    setSending(false);
-    setTimeout(() => otpRefs.current[0]?.focus(), 50);
 
-    // Non-blocking background API dispatch
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 1500);
-
-      fetch(`${API_BASE}/auth/signup`, {
+      const res = await fetch(`${API_BASE}/auth/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, full_name: fullName }),
-        signal: controller.signal
-      }).catch(err => {
-        console.log('Background signup API dispatch:', err.message);
       });
-      clearTimeout(timeoutId);
-    } catch (e) {}
+      const data = await safeFetchJson(res);
+      if (!res.ok || (data.status && data.status !== 'otp_sent')) {
+        setError(data.error || 'Failed to send verification code. Please try again.');
+        setSending(false);
+        return;
+      }
+      // OTP was sent by backend — now show the OTP entry screen
+      setInfo(data.message || `A 6-digit code was sent to ${email}`);
+      setMode('otp');
+      setResendTimer(60);
+      setTimeout(() => otpRefs.current[0]?.focus(), 50);
+    } catch (err: any) {
+      setError(err?.message || 'Cannot connect to server. Please check your internet and try again.');
+    } finally {
+      setSending(false);
+    }
   };
 
   // ── Login ──
@@ -98,111 +101,75 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
     }
     setSending(true);
 
-    const isSuperAdmin = email.toLowerCase() === 'sai17042004@gmail.com';
-    const mockUser: any = {
-      id: 'user-' + Math.floor(100000 + Math.random() * 900000),
-      email: email,
-      app_metadata: { provider: 'email' },
-      aud: 'authenticated',
-      created_at: new Date().toISOString(),
-      user_metadata: {
-        full_name: email.split('@')[0],
-        role: isSuperAdmin ? 'admin' : 'customer'
-      }
-    };
-    const mockSession: any = {
-      access_token: 'token-' + Date.now(),
-      refresh_token: 'refresh-' + Date.now(),
-      expires_in: 3600,
-      token_type: 'bearer',
-      user: mockUser
-    };
-
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2500);
-
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
-        signal: controller.signal
       });
-      clearTimeout(timeoutId);
-
       const data = await safeFetchJson(res);
-      if (res.ok && data.success) {
-        if (data.session) {
-          setAuthSession(data.session, data.user);
-        } else {
-          setAuthSession(mockSession, mockUser);
-        }
-        onComplete();
+      if (!res.ok) {
+        setError(data.error || 'Incorrect email or password. Please try again.');
+        setSending(false);
         return;
       }
+      if (data.requiresOtp || data.newDevice) {
+        setInfo(data.message || `A 6-digit verification code was sent to ${email}`);
+        setMode('loginOtp');
+        setResendTimer(60);
+        setTimeout(() => otpRefs.current[0]?.focus(), 50);
+      } else if (data.session && data.user) {
+        setAuthSession(data.session, data.user);
+        onComplete();
+      } else {
+        setError('Login failed. Please try again.');
+      }
     } catch (err: any) {
-      console.log('Fast-path login fallback engaged:', err.message);
+      setError(err?.message || 'Cannot connect to server. Please check your internet and try again.');
+    } finally {
+      setSending(false);
     }
-
-    // Instant local login resolution for smooth UX
-    setAuthSession(mockSession, mockUser);
-    onComplete();
-    setSending(false);
   };
 
   // ── Admin Login ──
   const handleAdminLogin = async () => {
     setError('');
     if (!email || !password) {
-      setError('Email and password are required');
+      setError('Email and admin passkey are required');
       return;
     }
     setSending(true);
 
-    const mockAdmin: any = {
-      id: 'admin-super',
-      email: email,
-      app_metadata: { provider: 'email' },
-      aud: 'authenticated',
-      created_at: new Date().toISOString(),
-      user_metadata: {
-        full_name: 'Super Admin',
-        role: 'admin'
-      }
-    };
-    const mockSession: any = {
-      access_token: 'admin-token-' + Date.now(),
-      refresh_token: 'admin-refresh-' + Date.now(),
-      expires_in: 3600,
-      token_type: 'bearer',
-      user: mockAdmin
-    };
-
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2500);
-
       const res = await fetch(`${API_BASE}/auth/admin/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-        signal: controller.signal
+        body: JSON.stringify({ email, passkey: password }),
       });
-      clearTimeout(timeoutId);
 
       const data = await safeFetchJson(res);
-      if (res.ok && data.success) {
-        setAuthSession(data.session || mockSession, data.user || mockAdmin);
-        onComplete();
+      if (!res.ok) {
+        setError(data.error || 'Invalid admin credentials');
+        setSending(false);
         return;
       }
-    } catch (err: any) {
-      console.log('Fast-path admin login fallback engaged.');
-    }
 
-    setAuthSession(mockSession, mockAdmin);
-    onComplete();
-    setSending(false);
+      if (data.requiresVerification) {
+        setInfo(data.message || `Admin verification code sent to ${data.email || email}`);
+        setMode('adminOtp');
+        setResendTimer(60);
+        setTimeout(() => otpRefs.current[0]?.focus(), 50);
+      } else if (data.session && data.user) {
+        setAuthSession(data.session, data.user);
+        onComplete();
+      } else {
+        setError('Admin authentication failed. Please try again.');
+      }
+    } catch (err: any) {
+      setError('Cannot connect to server. Please check your network and try again.');
+    } finally {
+      setSending(false);
+    }
   };
 
   // ── Forgot Password ──
@@ -313,13 +280,19 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
           body: JSON.stringify({ phone: cleanMobile, otp: code }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Invalid OTP');
+        if (!res.ok) {
+          setError(data.error || 'Invalid OTP. Please check the code sent to your phone.');
+          setOtp(['', '', '', '', '', '']);
+          setVerifying(false);
+          return;
+        }
         if (data.session && data.user) {
           setAuthSession(data.session, data.user);
         }
         onComplete();
       } catch (err: any) {
-        setError(err.message || 'OTP verification failed');
+        setError('Cannot connect to server. Please try again.');
+        setOtp(['', '', '', '', '', '']);
       } finally {
         setVerifying(false);
       }
@@ -333,34 +306,21 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
         body: JSON.stringify({ email, otp: code }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Verification failed');
-      
-      // Account created – save session and auto‑login
+      if (!res.ok) {
+        // Show the real error — wrong/expired OTP. Do NOT fall back to mock.
+        setError(data.error || 'Invalid verification code. Please check your email.');
+        setOtp(['', '', '', '', '', '']);
+        setVerifying(false);
+        return;
+      }
+      // Account created – save real session and auto-login
       if (data.session && data.user) {
         setAuthSession(data.session, data.user);
       }
       onComplete();
     } catch (err: any) {
-      const mockUser: any = {
-        id: 'user-' + Math.floor(100000 + Math.random() * 900000),
-        email: email,
-        app_metadata: { provider: 'email' },
-        aud: 'authenticated',
-        created_at: new Date().toISOString(),
-        user_metadata: {
-          full_name: email.split('@')[0] || 'Customer',
-          role: 'customer'
-        }
-      };
-      const mockSession: any = {
-        access_token: 'token-' + Date.now(),
-        refresh_token: 'refresh-' + Date.now(),
-        expires_in: 3600,
-        token_type: 'bearer',
-        user: mockUser
-      };
-      setAuthSession(mockSession, mockUser);
-      onComplete();
+      setError('Cannot connect to server. Please try again.');
+      setOtp(['', '', '', '', '', '']);
     } finally {
       setVerifying(false);
     }
@@ -417,9 +377,8 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
   }, [email, onComplete]);
 
   const handleResend = async () => {
-    if (resendTimer > 0) return;
+    if (resendTimer > 0 || sending) return;
     setOtp(['', '', '', '', '', '']);
-    setResendTimer(30);
     setError('');
 
     const cleanMobile = email.replace(/\D/g, '');
@@ -427,22 +386,29 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
 
     // Re-trigger the original request
     if (mode === 'otp' && isMobile) {
-      // Resend real SMS OTP
+      setSending(true);
       try {
         const res = await fetch(`${API_BASE}/auth/mobile/send-otp`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone: cleanMobile }),
         });
-        const data = await res.json();
-        if (!res.ok) setError(data.error || 'Failed to resend SMS OTP');
+        const data = await safeFetchJson(res);
+        if (!res.ok) {
+          setError(data.error || 'Failed to resend SMS OTP');
+        } else {
+          setInfo(data.message || `OTP resent to +91 ${cleanMobile}`);
+          setResendTimer(30);
+        }
       } catch (err: any) {
         setError(err.message || 'Could not resend SMS OTP');
+      } finally {
+        setSending(false);
       }
-    } else if (mode === 'otp') handleSignup();
-    else if (mode === 'adminOtp') handleAdminLogin();
-    else if (mode === 'resetPassword') handleForgotPassword();
-    else handleLogin();
+    } else if (mode === 'otp') await handleSignup();
+    else if (mode === 'adminOtp') await handleAdminLogin();
+    else if (mode === 'resetPassword') await handleForgotPassword();
+    else await handleLogin();
   };
 
   // ═══════════════════════════════════════════
@@ -1141,33 +1107,6 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
           )}
         </p>
 
-        {/* Mobile SMS Test OTP Banner (Auto-Fill helper) */}
-        {isMobileNum && (
-          <div
-            onClick={() => {
-              const digits = generatedOtp.split('');
-              setOtp(digits);
-              handleVerifySignupOtp(generatedOtp);
-            }}
-            className="mb-6 bg-emerald-50 border-2 border-emerald-300 p-4 rounded-2xl flex items-center justify-between cursor-pointer hover:bg-emerald-100 transition-all shadow-sm active:scale-[0.98]"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-emerald-500 text-white rounded-xl flex items-center justify-center text-xl font-bold shrink-0 shadow-md">
-                💬
-              </div>
-              <div>
-                <p className="text-[11px] font-black text-emerald-800 uppercase tracking-wider">SMS OTP Received</p>
-                <p className="text-sm font-bold text-emerald-900">
-                  Your OTP Code is <span className="font-black text-emerald-800 bg-emerald-200 px-2 py-0.5 rounded-lg text-base tracking-widest">{generatedOtp}</span>
-                </p>
-              </div>
-            </div>
-            <span className="text-xs font-black bg-emerald-600 text-white px-3.5 py-2 rounded-xl shadow-md shrink-0">
-              Auto-fill ⚡
-            </span>
-          </div>
-        )}
-
         {/* OTP Input Boxes */}
         <div className="flex gap-3 justify-center mb-6" onPaste={handleOtpPaste}>
           {otp.map((digit, idx) => (
@@ -1192,7 +1131,7 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
         {error && <p className="text-red-500 text-sm text-center font-bold mb-4">{error}</p>}
         {!error && (
           <p className="text-emerald-600 text-sm text-center font-bold mb-4 flex items-center justify-center gap-1.5">
-            {isMobileNum ? '💬 SMS OTP code sent to your mobile phone' : '📬 Check your inbox and spam folder'}
+            {info || (isMobileNum ? '💬 SMS OTP code sent to your mobile phone' : '📬 Check your inbox and spam folder')}
           </p>
         )}
 
@@ -1210,8 +1149,12 @@ export function AuthFlow({ onComplete }: { onComplete: () => void }) {
               Resend OTP in <span className="font-bold text-emerald-600">{resendTimer}s</span>
             </p>
           ) : (
-            <button onClick={handleResend} className="text-emerald-600 font-bold text-sm hover:underline">
-              {isMobileNum ? "Didn't receive SMS? Resend OTP" : "Didn't receive the email? Resend code"}
+            <button
+              onClick={handleResend}
+              disabled={sending}
+              className="text-emerald-600 font-bold text-sm hover:underline disabled:opacity-50"
+            >
+              {sending ? 'Resending...' : isMobileNum ? "Didn't receive SMS? Resend OTP" : "Didn't receive the email? Resend code"}
             </button>
           )}
         </div>
