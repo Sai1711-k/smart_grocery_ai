@@ -23,8 +23,13 @@ export class EmailService {
 
     const host = (process.env.EMAIL_HOST || 'smtp.gmail.com').replace(/^["']|["']$/g, '').trim();
     const configuredPort = parseInt(process.env.EMAIL_PORT || '465', 10);
+    const isGmail = host.toLowerCase().includes('gmail');
     const candidatePorts = Array.from(
-      new Set([configuredPort, 465, 587].filter((p) => Number.isFinite(p) && p > 0))
+      new Set(
+        (isGmail ? [465, configuredPort, 587] : [configuredPort, 465, 587, 2525]).filter(
+          (p) => Number.isFinite(p) && p > 0
+        )
+      )
     );
 
     const smtpErrors: string[] = [];
@@ -37,9 +42,9 @@ export class EmailService {
           secure: port === 465,
           auth: { user: senderEmail, pass: emailPass },
           tls: { rejectUnauthorized: false },
-          connectionTimeout: 6000,
-          greetingTimeout: 6000,
-          socketTimeout: 8000,
+          connectionTimeout: 7000,
+          greetingTimeout: 7000,
+          socketTimeout: 9000,
         });
         await transporter.sendMail({
           from: `"FreshCart Grocery" <${senderEmail}>`,
@@ -57,13 +62,21 @@ export class EmailService {
       }
     }
 
-    throw new Error(smtpErrors.join(' ; '));
+    const joined = smtpErrors.join(' ; ');
+    if (/timeout/i.test(joined) && candidatePorts.every((p) => p === 465 || p === 587 || p === 25)) {
+      throw new Error(
+        `${joined}. Outbound SMTP ports 465/587 are blocked or unreachable from this server (e.g., Render free tier blocks outbound SMTP ports 25/465/587). Use an SMTP relay on port 2525, run the backend where ports 465/587 are open, or configure EMAIL_WEBHOOK_URL.`
+      );
+    }
+    throw new Error(joined);
   }
   /**
-   * Send an OTP verification code to the given email address.
+   * Send an OTP verification code to the given email address using Nodemailer SMTP.
    */
   static async sendOtp(email: string, otp: string): Promise<void> {
     const year = new Date().getFullYear();
+    const subject = 'Your FreshCart Verification Code';
+    const text = `Your FreshCart OTP is ${otp}. It expires in 10 minutes.`;
     const html = `
       <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:480px;margin:auto;padding:32px;border:1px solid #e0e0e0;border-radius:12px;">
         <h2 style="color:#1a1a2e;margin-bottom:8px;">🛒 FreshCart</h2>
@@ -75,16 +88,27 @@ export class EmailService {
       </div>`;
 
     const senderEmail = (process.env.EMAIL_USER || 'sai17042004@gmail.com').replace(/^["']|["']$/g, '').trim();
-    const brevoKey    = process.env.BREVO_API_KEY?.replace(/^["']|["']$/g, '').trim();
+    const webhookUrl = process.env.EMAIL_WEBHOOK_URL?.replace(/^["']|["']$/g, '').trim();
     const sendgridKey = process.env.SENDGRID_API_KEY?.replace(/^["']|["']$/g, '').trim();
-    const resendKey   = process.env.RESEND_API_KEY?.replace(/^["']|["']$/g, '').trim();
+    const resendKey = process.env.RESEND_API_KEY?.replace(/^["']|["']$/g, '').trim();
+    const resendFrom = process.env.RESEND_FROM_EMAIL?.replace(/^["']|["']$/g, '').trim();
 
     const errors: string[] = [];
 
-    // ── Helper: 5s timeout fetch ──
+    // ── 1. Primary: Standard Nodemailer SMTP (Gmail / Custom SMTP Host) ────────
+    try {
+      await EmailService.sendViaSmtp(senderEmail, email, subject, html, text);
+      return;
+    } catch (smtpErr: any) {
+      const msg = `Nodemailer SMTP failed: ${smtpErr.message}`;
+      console.error(`[Email] ⚠️ ${msg}`);
+      errors.push(msg);
+    }
+
+    // ── Helper: 6s timeout fetch for optional HTTPS fallbacks ──
     const fetchWithTimeout = async (url: string, options: any) => {
       const controller = new AbortController();
-      const id = setTimeout(() => controller.abort(), 5000);
+      const id = setTimeout(() => controller.abort(), 6000);
       try {
         const response = await fetch(url, { ...options, signal: controller.signal });
         clearTimeout(id);
@@ -95,45 +119,27 @@ export class EmailService {
       }
     };
 
-    // ── 1. Brevo HTTP API ────────────
-    if (brevoKey) {
-      const candidateSenders = Array.from(new Set([
-        process.env.BREVO_SENDER_EMAIL?.replace(/^["']|["']$/g, '').trim(),
-        senderEmail,
-        'karnati.saisomasekharreddy@gmail.com',
-        'sai17042004@gmail.com',
-      ].filter(Boolean))) as string[];
-
-      for (const sEmail of candidateSenders) {
-        try {
-          console.log(`[Email] Attempting Brevo HTTP API (sender: ${sEmail}) → ${email}`);
-          const r = await fetchWithTimeout('https://api.brevo.com/v3/smtp/email', {
-            method: 'POST',
-            headers: { 'api-key': brevoKey, 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              sender: { name: 'FreshCart Grocery', email: sEmail },
-              to: [{ email }],
-              subject: 'Your FreshCart Verification Code',
-              htmlContent: html,
-            }),
-          });
-          if (r.ok) {
-            console.log(`[Email] ✅ Brevo successfully sent OTP email to ${email} via ${sEmail}`);
-            return;
-          }
-          const errTxt = await r.text();
-          const msg = `Brevo (${sEmail}) returned ${r.status}: ${errTxt}`;
-          console.error(`[Email] ⚠️ ${msg}`);
-          errors.push(msg);
-        } catch (err: any) {
-          const msg = `Brevo exception (${sEmail}): ${err.message}`;
-          console.error(`[Email] ⚠️ ${msg}`);
-          errors.push(msg);
+    // ── 2. Optional HTTPS Email Webhook (e.g. Google Apps Script Gmail relay) ─
+    if (webhookUrl) {
+      try {
+        console.log(`[Email] Attempting EMAIL_WEBHOOK_URL → ${email}`);
+        const r = await fetchWithTimeout(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to: email, subject, html, text }),
+        });
+        if (r.ok) {
+          console.log(`[Email] ✅ Webhook relay sent OTP email to ${email}`);
+          return;
         }
+        const errTxt = await r.text();
+        errors.push(`Webhook returned ${r.status}: ${errTxt}`);
+      } catch (err: any) {
+        errors.push(`Webhook exception: ${err.message}`);
       }
     }
 
-    // ── 2. SendGrid HTTP API ─────────────────────────────────────────────────
+    // ── 3. Optional SendGrid HTTP API ────────────────────────────────────────
     if (sendgridKey) {
       try {
         console.log(`[Email] Attempting SendGrid HTTP API → ${email}`);
@@ -143,7 +149,7 @@ export class EmailService {
           body: JSON.stringify({
             personalizations: [{ to: [{ email }] }],
             from: { email: senderEmail, name: 'FreshCart Grocery' },
-            subject: 'Your FreshCart Verification Code',
+            subject,
             content: [{ type: 'text/html', value: html }],
           }),
         });
@@ -152,27 +158,23 @@ export class EmailService {
           return;
         }
         const errTxt = await r.text();
-        const msg = `SendGrid returned ${r.status}: ${errTxt}`;
-        console.error(`[Email] ⚠️ ${msg}`);
-        errors.push(msg);
+        errors.push(`SendGrid returned ${r.status}: ${errTxt}`);
       } catch (err: any) {
-        const msg = `SendGrid exception: ${err.message}`;
-        console.error(`[Email] ⚠️ ${msg}`);
-        errors.push(msg);
+        errors.push(`SendGrid exception: ${err.message}`);
       }
     }
 
-    // ── 3. Resend HTTP API ───────────────────────────────────────────────────
-    if (resendKey) {
+    // ── 4. Optional Resend HTTP API (only when custom verified domain is set) ─
+    if (resendKey && resendFrom) {
       try {
         console.log(`[Email] Attempting Resend HTTP API → ${email}`);
         const r = await fetchWithTimeout('https://api.resend.com/emails', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            from: 'FreshCart <onboarding@resend.dev>',
+            from: resendFrom,
             to: [email],
-            subject: 'Your FreshCart Verification Code',
+            subject,
             html,
           }),
         });
@@ -181,34 +183,13 @@ export class EmailService {
           return;
         }
         const errTxt = await r.text();
-        const msg = `Resend returned ${r.status}: ${errTxt}`;
-        console.error(`[Email] ⚠️ ${msg}`);
-        errors.push(msg);
+        errors.push(`Resend returned ${r.status}: ${errTxt}`);
       } catch (err: any) {
-        const msg = `Resend exception: ${err.message}`;
-        console.error(`[Email] ⚠️ ${msg}`);
-        errors.push(msg);
+        errors.push(`Resend exception: ${err.message}`);
       }
     }
 
-    // ── 4. Standard Nodemailer SMTP (Gmail / Custom Host) ───────────────────
-    try {
-      await EmailService.sendViaSmtp(
-        senderEmail,
-        email,
-        'Your FreshCart Verification Code',
-        html,
-        `Your FreshCart OTP is ${otp}. It expires in 10 minutes.`
-      );
-      return;
-    } catch (smtpErr: any) {
-      const msg = `Nodemailer SMTP failed: ${smtpErr.message}`;
-      console.error(`[Email] ⚠️ ${msg}`);
-      errors.push(msg);
-    }
-
-    const aggregatedError = errors.join(' | ');
-    throw new Error(`All email delivery options failed. Errors: ${aggregatedError}`);
+    throw new Error(errors.join(' | '));
   }
 
   /**

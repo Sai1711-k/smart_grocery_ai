@@ -1,7 +1,9 @@
+import dns from 'dns';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 
 dotenv.config();
+dns.setDefaultResultOrder('ipv4first');
 
 let transporterInstance: nodemailer.Transporter | null = null;
 
@@ -9,7 +11,7 @@ export const getTransporter = async () => {
   if (transporterInstance) return transporterInstance;
 
   const host = (process.env.EMAIL_HOST || 'smtp.gmail.com').replace(/^["']|["']$/g, '').trim();
-  const port = Number(process.env.EMAIL_PORT) || 587;
+  const port = Number(process.env.EMAIL_PORT) || 465;
   const user = (process.env.EMAIL_USER || '').replace(/^["']|["']$/g, '').trim();
   const pass = (process.env.EMAIL_PASS || '').replace(/^["']|["']$/g, '').trim();
 
@@ -19,24 +21,16 @@ export const getTransporter = async () => {
 
   console.log(`[Email] Creating SMTP transporter: ${user} @ ${host}:${port}`);
 
-  const isGmail = host?.includes('gmail');
-
-  transporterInstance = nodemailer.createTransport(
-    isGmail
-      ? {
-          service: 'gmail',
-          auth: { user, pass },
-          tls: { rejectUnauthorized: false },
-        }
-      : ({
-          host,
-          port,
-          secure: port === 465,
-          auth: { user, pass },
-          tls: { rejectUnauthorized: false },
-          connectionTimeout: 10000,
-        } as any)
-  );
+  transporterInstance = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+    tls: { rejectUnauthorized: false },
+    connectionTimeout: 7000,
+    greetingTimeout: 7000,
+    socketTimeout: 9000,
+  } as any);
 
   // Verify the connection works
   try {
