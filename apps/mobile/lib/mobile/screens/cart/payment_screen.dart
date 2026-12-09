@@ -1,12 +1,15 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 import 'package:smart_grocery_ai/mobile/app/routes.dart';
 import 'package:smart_grocery_ai/mobile/app/theme.dart';
 import 'package:smart_grocery_ai/core/providers/auth_provider.dart';
 import 'package:smart_grocery_ai/core/providers/cart_provider.dart';
 import 'package:smart_grocery_ai/core/services/order_service.dart';
+import 'package:smart_grocery_ai/core/utils/constants.dart';
 
 class PaymentScreen extends StatefulWidget {
   final double totalAmount;
@@ -23,17 +26,28 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
-  String _method = 'UPI'; // 'UPI' | 'Card' | 'COD'
+  String _method = 'Razorpay'; // 'Razorpay' | 'UPI' | 'Card' | 'COD'
   bool _placing = false;
   String? _coupon;
   double _discount = 0;
   final _couponCtrl = TextEditingController();
+  late final Razorpay _razorpay;
 
   static const _deliveryFee = 40.0;
   static const _freeDeliveryThreshold = 499.0;
 
   @override
+  void initState() {
+    super.initState();
+    _razorpay = Razorpay();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handleRazorpaySuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handleRazorpayError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+  }
+
+  @override
   void dispose() {
+    _razorpay.clear();
     _couponCtrl.dispose();
     super.dispose();
   }
@@ -66,6 +80,141 @@ class _PaymentScreenState extends State<PaymentScreen> {
         const SnackBar(content: Text('Invalid coupon code')),
       );
     }
+  }
+
+  Future<void> _startCheckout() async {
+    if (_method == 'COD') {
+      await _placeOrder();
+      return;
+    }
+
+    if (kIsWeb) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Use the web checkout page for browser payments, or choose COD.'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+
+    final amountPaise = (_total * 100).round();
+    if (amountPaise < 100) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Minimum online payment amount is ₹1 (100 paise).'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _placing = true);
+    final auth = context.read<AuthProvider>();
+
+    final orderRes = await OrderService.instance.createRazorpayOrder(
+      amountPaise: amountPaise,
+      currency: 'INR',
+    );
+
+    if (!mounted) return;
+    if (!orderRes.success || orderRes.data == null) {
+      setState(() => _placing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(orderRes.error ?? 'Failed to initialize Razorpay order'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+
+    final data = orderRes.data!;
+    final keyId = AppConstants.razorpayKeyId.isNotEmpty
+        ? AppConstants.razorpayKeyId
+        : (data['key_id'] as String? ?? '');
+
+    if (keyId.isEmpty) {
+      setState(() => _placing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Razorpay key ID is not configured'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+
+    final options = {
+      'key': keyId,
+      'amount': data['amount'],
+      'currency': data['currency'] ?? 'INR',
+      'name': 'FreshCart Grocery',
+      'description': 'Grocery Order Payment',
+      'order_id': data['order_id'],
+      'prefill': {
+        'name': auth.user?.fullName ?? 'Customer',
+        'email': auth.user?.email ?? '',
+      },
+      'theme': {'color': '#059669'},
+    };
+
+    try {
+      _razorpay.open(options);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _placing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to open Razorpay: $e'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleRazorpaySuccess(PaymentSuccessResponse response) async {
+    final paymentId = response.paymentId ?? '';
+    final orderId = response.orderId ?? '';
+    final signature = response.signature ?? '';
+
+    final verifyRes = await OrderService.instance.verifyRazorpayPayment(
+      paymentId: paymentId,
+      orderId: orderId,
+      signature: signature,
+    );
+
+    if (!mounted) return;
+    if (!verifyRes.success) {
+      setState(() => _placing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(verifyRes.error ?? 'Payment signature verification failed'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+
+    await _placeOrder();
+  }
+
+  void _handleRazorpayError(PaymentFailureResponse response) {
+    if (!mounted) return;
+    setState(() => _placing = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(response.message ?? 'Payment cancelled or failed'),
+        backgroundColor: AppTheme.danger,
+      ),
+    );
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('External wallet selected: ${response.walletName ?? ''}')),
+    );
   }
 
   Future<void> _placeOrder() async {
@@ -125,10 +274,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
             const SizedBox(height: 12),
 
             _PaymentOption(
+              id: 'Razorpay',
+              label: 'Razorpay Checkout',
+              icon: '⚡',
+              subtitle: 'UPI, Cards, NetBanking & Wallets',
+              selected: _method == 'Razorpay',
+              onTap: () => setState(() => _method = 'Razorpay'),
+            ),
+            _PaymentOption(
               id: 'UPI',
               label: 'UPI / QR Code',
               icon: '📱',
-              subtitle: 'Google Pay, PhonePe, Paytm',
+              subtitle: 'Google Pay, PhonePe, Paytm via Razorpay',
               selected: _method == 'UPI',
               onTap: () => setState(() => _method = 'UPI'),
             ),
@@ -136,7 +293,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               id: 'Card',
               label: 'Credit / Debit Card',
               icon: '💳',
-              subtitle: 'Visa, Mastercard, RuPay',
+              subtitle: 'Visa, Mastercard, RuPay via Razorpay',
               selected: _method == 'Card',
               onTap: () => setState(() => _method = 'Card'),
             ),
@@ -222,7 +379,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           child: SizedBox(
             height: 52,
             child: ElevatedButton(
-              onPressed: _placing ? null : _placeOrder,
+              onPressed: _placing ? null : _startCheckout,
               child: _placing
                   ? const SizedBox(
                       width: 22,

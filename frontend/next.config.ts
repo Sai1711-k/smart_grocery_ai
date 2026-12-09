@@ -33,6 +33,14 @@ const nextConfig: NextConfig = {
         source: '/api/orders/history',
         destination: `${BACKEND_URL}/api/orders/history`,
       },
+      {
+        source: '/api/create-order',
+        destination: `${BACKEND_URL}/api/create-order`,
+      },
+      {
+        source: '/api/verify-payment',
+        destination: `${BACKEND_URL}/api/verify-payment`,
+      },
     ];
   },
 };

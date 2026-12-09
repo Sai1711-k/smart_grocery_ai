@@ -1,8 +1,38 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronLeft, CreditCard, Tag, CheckCircle, Smartphone, ArrowRight, ShieldCheck, Ticket, QrCode, X, Users } from 'lucide-react';
+import { ChevronLeft, CreditCard, Tag, CheckCircle, Smartphone, ArrowRight, ShieldCheck, Ticket, QrCode, X, Users, Wallet } from 'lucide-react';
 import { useCart, useAuth } from '@/lib/providers';
+
+declare global {
+  interface Window {
+    Razorpay?: any;
+  }
+}
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+
+function loadRazorpayCheckout(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      setTimeout(() => resolve(Boolean(window.Razorpay)), 2500);
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 interface PaymentPageProps {
   onBack: () => void;
@@ -15,7 +45,7 @@ export function PaymentPage({ onBack, onSuccess, totalAmount, deliveryAddress }:
   const { user, session, preferences } = useAuth();
   const { items: cartItems, clearCart } = useCart();
   const [familySize, setFamilySize] = useState<number>(preferences?.familySize || 1);
-  const [selectedMethod, setSelectedMethod] = useState<string>('upi');
+  const [selectedMethod, setSelectedMethod] = useState<string>('razorpay');
   const [couponCode, setCouponCode] = useState('');
   const [discount, setDiscount] = useState(0);
   const [couponApplied, setCouponApplied] = useState(false);
@@ -38,8 +68,9 @@ export function PaymentPage({ onBack, onSuccess, totalAmount, deliveryAddress }:
   const finalAmount = Math.max(0, totalAmount + deliveryFee + taxAmount - discount);
 
   const paymentMethods = [
-    { id: 'upi', label: 'UPI (GPay, PhonePe, Paytm)', icon: Smartphone, desc: 'Pay via QR code or UPI ID' },
-    { id: 'card', label: 'Credit / Debit Card', icon: CreditCard, desc: 'Visa, Mastercard, RuPay' },
+    { id: 'razorpay', label: 'Razorpay Checkout (UPI / Cards / NetBanking)', icon: Wallet, desc: 'Pay securely via Razorpay Standard Checkout' },
+    { id: 'upi', label: 'UPI (GPay, PhonePe, Paytm)', icon: Smartphone, desc: 'Pay via QR code or UPI ID via Razorpay' },
+    { id: 'card', label: 'Credit / Debit Card', icon: CreditCard, desc: 'Visa, Mastercard, RuPay via Razorpay' },
     { id: 'cod', label: 'Cash on Delivery', icon: ShieldCheck, desc: 'Pay when you receive' },
   ];
 
@@ -81,28 +112,125 @@ export function PaymentPage({ onBack, onSuccess, totalAmount, deliveryAddress }:
     return v;
   };
 
-  const handleProceedToPay = () => {
+  const handleProceedToPay = async () => {
     setError('');
-    if (selectedMethod === 'card') {
-      if (!cardNumber || cardNumber.replace(/\s/g, '').length < 16) {
-        setError('Please enter a valid 16-digit card number');
-        return;
-      }
-      if (!cardExpiry || cardExpiry.length < 5) {
-        setError('Please enter a valid expiry date (MM/YY)');
-        return;
-      }
-      if (!cardCvv || cardCvv.length < 3) {
-        setError('Please enter a valid CVV');
-        return;
-      }
+    if (selectedMethod === 'cod') {
+      setPaymentStep('process');
+      await handlePlaceOrder();
+      return;
     }
-    setPaymentStep('process');
-    // Simulate payment processing, then place order
-    setTimeout(() => handlePlaceOrder(), 2500);
+
+    const amountPaise = Math.round(finalAmount * 100);
+    if (amountPaise < 100) {
+      setError('Minimum online payment amount is ₹1.00 (100 paise)');
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      const sdkLoaded = await loadRazorpayCheckout();
+      if (!sdkLoaded || !window.Razorpay) {
+        setError('Unable to load Razorpay Checkout SDK. Please check your connection and try again.');
+        setIsProcessing(false);
+        return;
+      }
+
+      // STEP 1: Create Razorpay order on backend
+      const createRes = await fetch(`${API_BASE}/create-order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: amountPaise,
+          currency: 'INR',
+          receipt: `rcpt_${Date.now()}`,
+        }),
+      });
+      const orderData = await createRes.json().catch(() => ({}));
+      if (!createRes.ok || !orderData.order_id) {
+        setError(orderData.error || 'Failed to initiate payment order. Please try again.');
+        setIsProcessing(false);
+        return;
+      }
+
+      const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || orderData.key_id;
+      if (!razorpayKey) {
+        setError('Razorpay public key is not configured.');
+        setIsProcessing(false);
+        return;
+      }
+
+      // STEP 2: Open Razorpay Standard Checkout modal
+      const options = {
+        key: razorpayKey,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
+        name: 'FreshCart Grocery',
+        description: `Order payment (${cartItems.length || 1} items)`,
+        order_id: orderData.order_id,
+        prefill: {
+          name: user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Customer',
+          email: user?.email || '',
+        },
+        theme: { color: '#059669' },
+        handler: async (response: {
+          razorpay_payment_id: string;
+          razorpay_order_id: string;
+          razorpay_signature: string;
+        }) => {
+          setPaymentStep('process');
+          try {
+            // STEP 3: Verify Razorpay payment signature on backend
+            const verifyRes = await fetch(`${API_BASE}/verify-payment`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            const verifyData = await verifyRes.json().catch(() => ({}));
+            if (!verifyRes.ok || !verifyData.verified) {
+              setPaymentStep('select');
+              setError(verifyData.error || 'Payment verification failed. Order was not marked as paid.');
+              setIsProcessing(false);
+              return;
+            }
+
+            await handlePlaceOrder({
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_order_id: response.razorpay_order_id,
+            });
+          } catch (verifyErr: any) {
+            setPaymentStep('select');
+            setError(verifyErr?.message || 'Error verifying payment signature.');
+            setIsProcessing(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setPaymentStep('select');
+            setIsProcessing(false);
+            setError('Payment cancelled. You can try again anytime.');
+          },
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', (failResp: any) => {
+        setPaymentStep('select');
+        setIsProcessing(false);
+        setError(failResp?.error?.description || 'Payment failed. Please try another payment method.');
+      });
+      rzp.open();
+    } catch (err: any) {
+      setPaymentStep('select');
+      setIsProcessing(false);
+      setError(err?.message || 'Unable to start Razorpay checkout.');
+    }
   };
 
-  const handlePlaceOrder = async () => {
+  const handlePlaceOrder = async (paymentMeta?: { razorpay_payment_id?: string; razorpay_order_id?: string }) => {
     setIsProcessing(true);
     setError('');
 
@@ -127,6 +255,8 @@ export function PaymentPage({ onBack, onSuccess, totalAmount, deliveryAddress }:
       deliveryAddress: deliveryAddress || '123 Tech Park, Flat 402, Bengaluru',
       payment_method: paymentMethods.find(p => p.id === selectedMethod)?.label || 'Online Payment',
       paymentMethod: paymentMethods.find(p => p.id === selectedMethod)?.label || 'Online Payment',
+      razorpay_payment_id: paymentMeta?.razorpay_payment_id,
+      razorpay_order_id: paymentMeta?.razorpay_order_id,
       items: orderItems,
       cartItems: orderItems,
       total_amount: finalAmount > 0 ? finalAmount : totalAmount,
@@ -389,6 +519,21 @@ export function PaymentPage({ onBack, onSuccess, totalAmount, deliveryAddress }:
             })}
           </div>
         </div>
+
+        {/* Razorpay Standard Checkout Info */}
+        {selectedMethod === 'razorpay' && (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
+            <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center shrink-0 text-emerald-700">
+              <ShieldCheck size={20} />
+            </div>
+            <div>
+              <p className="font-bold text-emerald-900 text-sm">Secured by Razorpay Standard Checkout</p>
+              <p className="text-xs text-emerald-700 mt-1">
+                Clicking &ldquo;Pay ₹{finalAmount}&rdquo; opens the Razorpay payment modal supporting UPI, Cards, NetBanking, and Wallets with server-side HMAC-SHA256 verification.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* UPI Payment Details */}
         {selectedMethod === 'upi' && (

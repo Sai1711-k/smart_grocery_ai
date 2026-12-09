@@ -8,6 +8,40 @@ class OrderService {
 
   final _api = ApiService.instance;
 
+  /// Create a Razorpay order via the backend (`POST /api/create-order`).
+  Future<ApiResult<Map<String, dynamic>>> createRazorpayOrder({
+    required int amountPaise,
+    String currency = 'INR',
+    String? receipt,
+  }) async {
+    final result = await _api.post('/create-order', {
+      'amount': amountPaise,
+      'currency': currency,
+      'receipt': receipt ?? 'mob_rcpt_${DateTime.now().millisecondsSinceEpoch}',
+    });
+    if (result.success && result.data != null) {
+      return ApiResult.ok(result.data!);
+    }
+    return ApiResult.err(result.error);
+  }
+
+  /// Verify a Razorpay payment signature via the backend (`POST /api/verify-payment`).
+  Future<ApiResult<Map<String, dynamic>>> verifyRazorpayPayment({
+    required String paymentId,
+    required String orderId,
+    required String signature,
+  }) async {
+    final result = await _api.post('/verify-payment', {
+      'razorpay_payment_id': paymentId,
+      'razorpay_order_id': orderId,
+      'razorpay_signature': signature,
+    });
+    if (result.success && result.data?['verified'] == true) {
+      return ApiResult.ok(result.data!);
+    }
+    return ApiResult.err(result.error ?? 'Payment verification failed');
+  }
+
   /// Place a new order from the current cart contents.
   Future<ApiResult<Map<String, dynamic>>> checkout({
     required List<CartItem> cartItems,

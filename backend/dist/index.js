@@ -15,6 +15,7 @@ const admin_routes_1 = __importDefault(require("./routes/admin.routes"));
 const cart_routes_1 = __importDefault(require("./routes/cart.routes"));
 const order_routes_1 = __importDefault(require("./routes/order.routes"));
 const ai_routes_1 = __importDefault(require("./routes/ai.routes"));
+const payment_routes_1 = __importDefault(require("./routes/payment.routes"));
 dotenv_1.default.config();
 const app = (0, express_1.default)();
 const port = process.env.PORT || 5000;
@@ -38,6 +39,8 @@ app.use('/api/orders', order_routes_1.default);
 app.use('/orders', order_routes_1.default);
 app.use('/api/ai', ai_routes_1.default);
 app.use('/ai', ai_routes_1.default);
+app.use('/api', payment_routes_1.default);
+app.use('/', payment_routes_1.default);
 app.listen(port, () => {
     console.log(`⚡️[server]: Backend API is running at http://localhost:${port}`);
 });

@@ -1,10 +1,43 @@
 import { Request, Response } from 'express';
 import { supabaseAdmin } from '../config/supabase';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { EmailService } from '../services/email.service';
 import { SmsService } from '../services/sms.service';
 import { generateOtp } from '../utils/otp';
 import { generateFingerprint } from '../utils/deviceInfo';
+
+type LocalUser = { id: string; email: string; full_name: string; password_hash: string; role: string };
+
+const LOCAL_USERS_FILE = path.join(process.cwd(), '.local-users.json');
+
+function loadLocalUsers(): Map<string, LocalUser> {
+  const map = new Map<string, LocalUser>();
+  try {
+    if (fs.existsSync(LOCAL_USERS_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(LOCAL_USERS_FILE, 'utf8'));
+      if (raw && typeof raw === 'object') {
+        for (const [k, v] of Object.entries(raw)) {
+          map.set(k.toLowerCase(), v as LocalUser);
+        }
+      }
+    }
+  } catch (err: any) {
+    console.warn('[Auth] Could not load local fallback users:', err.message);
+  }
+  return map;
+}
+
+function saveLocalUsers(map: Map<string, LocalUser>) {
+  try {
+    const obj: Record<string, LocalUser> = {};
+    for (const [k, v] of map.entries()) obj[k] = v;
+    fs.writeFileSync(LOCAL_USERS_FILE, JSON.stringify(obj, null, 2), 'utf8');
+  } catch (err: any) {
+    console.warn('[Auth] Could not persist local fallback users:', err.message);
+  }
+}
 
 // In-memory OTP fallback store
 const otpStore = new Map<string, { otp: string; expires: number }>();
@@ -12,8 +45,8 @@ const otpStore = new Map<string, { otp: string; expires: number }>();
 const pendingSignupStore = new Map<string, { password: string; full_name: string; expires: number }>();
 // Pending login data store
 const pendingLoginStore = new Map<string, { session: any; user: any; fingerprint: string; expires: number }>();
-// In-memory verified user fallback store (used when Supabase is paused/unavailable)
-const verifiedUsersStore = new Map<string, { id: string; email: string; full_name: string; password_hash: string; role: string }>();
+// Persistent local fallback store (used when Supabase is paused/unavailable)
+const verifiedUsersStore = loadLocalUsers();
 
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes TTL (matches email template)
 
@@ -168,6 +201,7 @@ export class AuthController {
         password_hash: passwordHash,
         role,
       });
+      saveLocalUsers(verifiedUsersStore);
 
       otpStore.delete(email);
       pendingSignupStore.delete(email);
@@ -225,7 +259,7 @@ export class AuthController {
         }
 
         // Check local verified-user store when Supabase is paused/unavailable
-        const localUser = verifiedUsersStore.get(email);
+        const localUser = verifiedUsersStore.get(email) || loadLocalUsers().get(email);
         if (localUser) {
           const passwordHash = crypto.createHash('sha256').update(password).digest('hex');
           if (localUser.password_hash !== passwordHash) {
@@ -410,6 +444,7 @@ export class AuthController {
         const localUser = verifiedUsersStore.get(email);
         if (localUser) {
           localUser.password_hash = passwordHash;
+          saveLocalUsers(verifiedUsersStore);
         }
         await supabaseAdmin.from('users').update({ password_hash: passwordHash }).eq('email', email);
 

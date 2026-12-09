@@ -5,3 +5,7 @@ product_images/
 node_modules/
 .next/
 .vercel
+.env
+.env.local
+.env.*.local
+.local-users.json

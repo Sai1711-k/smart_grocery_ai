@@ -1,10 +1,20 @@
 // App-wide constants
 
 class AppConstants {
-  // API
-  static const String baseUrl = 'https://smart-grocery-ai-beige.vercel.app';
-  // Use local backend for device builds; switch to baseUrl for production
-  static const String apiUrl = 'http://192.168.1.71:3000/api';
+  // API — overrideable via --dart-define=BASE_URL=... / --dart-define=API_URL=...
+  static const String baseUrl = String.fromEnvironment(
+    'BASE_URL',
+    defaultValue: 'https://smart-grocery-ai-beige.vercel.app',
+  );
+  static const String apiUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'https://smart-grocery-ai-beige.vercel.app/api',
+  );
+  // Public Razorpay Key ID (secret stays strictly on backend; falls back to key_id from /create-order)
+  static const String razorpayKeyId = String.fromEnvironment(
+    'RAZORPAY_KEY_ID',
+    defaultValue: '',
+  );
 
   // Storage keys
   static const String keyAccessToken = 'access_token';

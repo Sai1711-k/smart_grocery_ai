@@ -6,18 +6,49 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuthController = void 0;
 const supabase_1 = require("../config/supabase");
 const crypto_1 = __importDefault(require("crypto"));
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
 const email_service_1 = require("../services/email.service");
 const sms_service_1 = require("../services/sms.service");
 const otp_1 = require("../utils/otp");
 const deviceInfo_1 = require("../utils/deviceInfo");
+const LOCAL_USERS_FILE = path_1.default.join(process.cwd(), '.local-users.json');
+function loadLocalUsers() {
+    const map = new Map();
+    try {
+        if (fs_1.default.existsSync(LOCAL_USERS_FILE)) {
+            const raw = JSON.parse(fs_1.default.readFileSync(LOCAL_USERS_FILE, 'utf8'));
+            if (raw && typeof raw === 'object') {
+                for (const [k, v] of Object.entries(raw)) {
+                    map.set(k.toLowerCase(), v);
+                }
+            }
+        }
+    }
+    catch (err) {
+        console.warn('[Auth] Could not load local fallback users:', err.message);
+    }
+    return map;
+}
+function saveLocalUsers(map) {
+    try {
+        const obj = {};
+        for (const [k, v] of map.entries())
+            obj[k] = v;
+        fs_1.default.writeFileSync(LOCAL_USERS_FILE, JSON.stringify(obj, null, 2), 'utf8');
+    }
+    catch (err) {
+        console.warn('[Auth] Could not persist local fallback users:', err.message);
+    }
+}
 // In-memory OTP fallback store
 const otpStore = new Map();
 // Pending signup data store
 const pendingSignupStore = new Map();
 // Pending login data store
 const pendingLoginStore = new Map();
-// In-memory verified user fallback store (used when Supabase is paused/unavailable)
-const verifiedUsersStore = new Map();
+// Persistent local fallback store (used when Supabase is paused/unavailable)
+const verifiedUsersStore = loadLocalUsers();
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes TTL (matches email template)
 // Helper to fast-fail DB queries when Supabase is asleep (10s threshold for cloud auth)
 const withTimeout = (promise, ms = 10000) => {
@@ -156,6 +187,7 @@ class AuthController {
                 password_hash: passwordHash,
                 role,
             });
+            saveLocalUsers(verifiedUsersStore);
             otpStore.delete(email);
             pendingSignupStore.delete(email);
             return res.status(201).json({
@@ -204,7 +236,7 @@ class AuthController {
                     return res.status(401).json({ error: 'Incorrect password or email' });
                 }
                 // Check local verified-user store when Supabase is paused/unavailable
-                const localUser = verifiedUsersStore.get(email);
+                const localUser = verifiedUsersStore.get(email) || loadLocalUsers().get(email);
                 if (localUser) {
                     const passwordHash = crypto_1.default.createHash('sha256').update(password).digest('hex');
                     if (localUser.password_hash !== passwordHash) {
@@ -374,6 +406,7 @@ class AuthController {
                 const localUser = verifiedUsersStore.get(email);
                 if (localUser) {
                     localUser.password_hash = passwordHash;
+                    saveLocalUsers(verifiedUsersStore);
                 }
                 await supabase_1.supabaseAdmin.from('users').update({ password_hash: passwordHash }).eq('email', email);
             }

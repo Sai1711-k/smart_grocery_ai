@@ -11,6 +11,7 @@ import adminRoutes from './routes/admin.routes';
 import cartRoutes from './routes/cart.routes';
 import orderRoutes from './routes/order.routes';
 import aiRoutes from './routes/ai.routes';
+import paymentRoutes from './routes/payment.routes';
 
 dotenv.config();
 
@@ -43,6 +44,9 @@ app.use('/orders', orderRoutes);
 
 app.use('/api/ai', aiRoutes);
 app.use('/ai', aiRoutes);
+
+app.use('/api', paymentRoutes);
+app.use('/', paymentRoutes);
 
 app.listen(port, () => {
   console.log(`⚡️[server]: Backend API is running at http://localhost:${port}`);
