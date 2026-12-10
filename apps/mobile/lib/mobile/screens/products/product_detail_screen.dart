@@ -51,7 +51,7 @@ class ProductDetailScreen extends StatelessWidget {
                     child: Container(color: Colors.white),
                   ),
                   errorWidget: (_, __, ___) => Container(
-                    color: AppTheme.primaryLight,
+                    color: const Color(0xFFF8FAFC),
                     child: Center(
                       child: Text(
                         _emojiFor(p.name, p.category),

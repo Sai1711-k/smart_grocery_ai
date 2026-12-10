@@ -7,6 +7,7 @@ import { EmailService } from '../services/email.service';
 import { SmsService } from '../services/sms.service';
 import { generateOtp } from '../utils/otp';
 import { generateFingerprint } from '../utils/deviceInfo';
+import { issueSessionToken } from '../utils/session-token';
 
 type LocalUser = { id: string; email: string; full_name: string; password_hash: string; role: string };
 
@@ -208,7 +209,7 @@ export class AuthController {
 
       return res.status(201).json({
         message: 'Account created successfully',
-        session: { access_token: 'auth-token-' + Date.now() },
+        session: { access_token: issueSessionToken({ id: userId, email, full_name: pendingUser.full_name, role }) },
         user: { id: userId, email, full_name: pendingUser.full_name, user_metadata: { full_name: pendingUser.full_name, role } },
       });
     } catch (error: any) {
@@ -267,7 +268,7 @@ export class AuthController {
           }
           return res.status(200).json({
             message: 'Login successful',
-            session: { access_token: 'auth-token-' + Date.now() },
+            session: { access_token: issueSessionToken({ id: localUser.id, email: localUser.email, full_name: localUser.full_name, role: localUser.role }) },
             user: {
               id: localUser.id,
               email: localUser.email,
@@ -303,7 +304,7 @@ export class AuthController {
       }
 
       const pending = pendingLoginStore.get(email) || {
-        session: { access_token: 'auth-token-' + Date.now() },
+        session: { access_token: issueSessionToken({ id: 'user-' + Date.now(), email, role: email === 'sai17042004@gmail.com' ? 'admin' : 'user' }) },
         user: { id: 'user-' + Date.now(), email, user_metadata: { role: email === 'sai17042004@gmail.com' ? 'admin' : 'user' } },
         fingerprint: 'device',
         expires: Date.now() + OTP_TTL_MS
@@ -482,7 +483,7 @@ export class AuthController {
         return res.status(200).json({
           success: true,
           message: 'Admin login successful',
-          session: { access_token: 'admin-token-' + Date.now() },
+          session: { access_token: issueSessionToken({ id: 'admin-id', email, full_name: 'Admin', role: 'admin' }) },
           user: { id: 'admin-id', email, user_metadata: { role: 'admin' } },
           requiresVerification: false
         });
@@ -532,7 +533,7 @@ export class AuthController {
 
       return res.status(200).json({
         message: 'Admin verified successfully',
-        session: { access_token: 'admin-token-' + Date.now() },
+        session: { access_token: issueSessionToken({ id: 'admin-id', email, full_name: 'Admin', role: 'admin' }) },
         user: { id: 'admin-id', email, user_metadata: { role: 'admin' } },
         requiresVerification: false
       });
@@ -603,7 +604,7 @@ export class AuthController {
 
       return res.status(200).json({
         message: 'Mobile verification successful',
-        session: { access_token: 'mob-token-' + Date.now(), refresh_token: 'mob-refresh-' + Date.now() },
+        session: { access_token: issueSessionToken({ id: userId, email: mockEmail, full_name: `Customer (+91 ${phone})`, role: 'customer', phone: `+91${phone}` }), refresh_token: 'mob-refresh-' + Date.now() },
         user: {
           id: userId,
           email: mockEmail,

@@ -1,0 +1,16 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const auth_1 = require("../middleware/auth");
+const delivery_controller_1 = require("../controllers/delivery.controller");
+const router = (0, express_1.Router)();
+router.use(auth_1.requireAuth);
+router.get('/orders', delivery_controller_1.DeliveryController.listQueue);
+router.get('/stream', delivery_controller_1.DeliveryController.streamQueue);
+router.post('/orders/:id/accept', delivery_controller_1.DeliveryController.acceptOrder);
+router.post('/orders/:id/pack', delivery_controller_1.DeliveryController.packOrder);
+router.post('/orders/:id/out-for-delivery', delivery_controller_1.DeliveryController.outForDelivery);
+router.post('/orders/:id/deliver', delivery_controller_1.DeliveryController.deliverOrder);
+router.patch('/orders/:id/stage', delivery_controller_1.DeliveryController.updateStage);
+router.patch('/orders/:id/location', delivery_controller_1.DeliveryController.updateLocation);
+exports.default = router;

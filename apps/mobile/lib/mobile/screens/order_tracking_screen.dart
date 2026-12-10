@@ -1,10 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import 'package:smart_grocery_ai/core/models/order.dart';
 import 'package:smart_grocery_ai/core/providers/order_provider.dart';
+import 'package:smart_grocery_ai/mobile/app/theme.dart';
 
-class OrderTrackingScreen extends StatelessWidget {
+class OrderTrackingScreen extends StatefulWidget {
   final OrderModel order;
   final VoidCallback onBack;
 
@@ -15,207 +17,173 @@ class OrderTrackingScreen extends StatelessWidget {
   });
 
   @override
+  State<OrderTrackingScreen> createState() => _OrderTrackingScreenState();
+}
+
+class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
+  Timer? _pollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final prov = context.read<OrderProvider>();
+      prov.refreshSingleOrder(widget.order.id);
+      _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+        if (mounted) prov.refreshSingleOrder(widget.order.id);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final orderProvider = Provider.of<OrderProvider>(context);
+    final orderProvider = context.watch<OrderProvider>();
+    final currentOrder = orderProvider.orders.firstWhere(
+      (o) => o.id == widget.order.id || o.orderNumber == widget.order.orderNumber,
+      orElse: () => widget.order,
+    );
 
-    // Fetch updated order instance
-    final currentOrder = orderProvider.orders.firstWhere((o) => o.id == order.id || o.orderNumber == order.orderNumber, orElse: () => order);
-    final remainingSecs = currentOrder.remainingSecondsIn25MinWindow;
-
-    final mins = remainingSecs ~/ 60;
-    final secs = remainingSecs % 60;
-    final timerDisplay = '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+    final stageIdx = currentOrder.stageIndex;
+    final stages = [
+      ('Order Placed', 'Waiting for delivery partner acceptance', currentOrder.createdAt),
+      (
+        'Partner Accepted',
+        currentOrder.deliveryPartnerName != null
+            ? '${currentOrder.deliveryPartnerName} accepted your order'
+            : 'Partner will be assigned shortly',
+        currentOrder.acceptedAt,
+      ),
+      ('Packing Items', 'Fresh groceries are being packed', currentOrder.packedAt),
+      ('Out for Delivery', 'Partner is on the way to your address', currentOrder.outForDeliveryAt),
+      ('Delivered', 'Order completed at your doorstep', currentOrder.deliveredAt),
+    ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
+        foregroundColor: AppTheme.textPrimary,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
-          onPressed: onBack,
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: widget.onBack,
         ),
-        title: Column(
-          children: [
-            const Text('Live Order Tracking', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(currentOrder.orderNumber, style: const TextStyle(color: Colors.grey, fontSize: 11)),
-          ],
-        ),
-        centerTitle: true,
+        title: Text('Order #${currentOrder.orderNumber}'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () => orderProvider.refreshSingleOrder(currentOrder.id),
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 25-MINUTE LIVE DELIVERY BANNER CARD
-            if (currentOrder.status != 'cancelled')
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFA7F3D0)),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFD1FAE5)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('LIVE DELIVERY STATUS',
+                    style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                        color: AppTheme.primary)),
+                const SizedBox(height: 6),
+                Text(
+                  currentOrder.statusLabel,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                if (currentOrder.deliveryPartnerName != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Delivery Partner: ${currentOrder.deliveryPartnerName} (${currentOrder.deliveryPartnerPhone ?? ""})',
+                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Stage-by-Stage Timeline',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 16),
+                ...List.generate(stages.length, (i) {
+                  final done = !currentOrder.isCancelled && i <= stageIdx;
+                  final st = stages[i];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF059669),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              remainingSecs > 0 ? '25-Minute Express Delivery Active' : '🎉 Order Delivered Successfully',
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF065F46)),
-                            ),
-                          ],
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: done ? AppTheme.primary : AppTheme.border,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.check,
+                            size: 14,
+                            color: done ? Colors.white : AppTheme.textSecondary,
+                          ),
                         ),
-                        if (remainingSecs > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFD1FAE5),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '⏱️ $timerDisplay',
-                              style: GoogleFonts.firaCode(fontWeight: FontWeight.w900, color: const Color(0xFF059669), fontSize: 13),
-                            ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                st.$1,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  color: done ? AppTheme.textPrimary : AppTheme.textSecondary,
+                                ),
+                              ),
+                              Text(
+                                st.$2,
+                                style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (st.$3 != null)
+                          Text(
+                            DateFormat('hh:mm a').format(st.$3!.toLocal()),
+                            style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                           ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      remainingSecs > 0
-                          ? 'Your fresh grocery bundle is on the way to ${currentOrder.deliveryAddress} and arriving in $timerDisplay minutes.'
-                          : 'Package handed over at Chettipedu, Thandalam. Thank you for ordering!',
-                      style: const TextStyle(color: Color(0xFF047857), fontSize: 12, height: 1.4),
-                    ),
-                    const SizedBox(height: 16),
-
-                    if (remainingSecs > 0)
-                      OutlinedButton(
-                        onPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: const Text('Cancel Order?'),
-                              content: const Text('Are you sure you want to cancel this order? You will receive a 100% instant refund.'),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Keep Order')),
-                                ElevatedButton(
-                                  onPressed: () {
-                                    orderProvider.cancelOrder(currentOrder.id);
-                                    Navigator.pop(ctx);
-                                  },
-                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, foregroundColor: Colors.white),
-                                  child: const Text('Cancel Order'),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.pink,
-                          side: const BorderSide(color: Colors.pink),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                        child: const Text('Cancel Order (Instant Refund)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                      ),
-                  ],
-                ),
-              ),
-
-            if (currentOrder.status == 'cancelled')
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.pink.shade50,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.pink.shade200),
-                ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('❌ Order Cancelled', style: TextStyle(fontWeight: FontWeight.w900, color: Colors.pink, fontSize: 15)),
-                    SizedBox(height: 4),
-                    Text('100% refund initiated to your payment method (credited within 24 hours).', style: TextStyle(color: Colors.pink, fontSize: 12)),
-                  ],
-                ),
-              ),
-
-            const SizedBox(height: 20),
-
-            // Order History Action
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('MY ORDERS & HISTORY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.grey, letterSpacing: 0.5)),
-                if (orderProvider.historyOrders.isNotEmpty)
-                  TextButton(
-                    onPressed: () {
-                      orderProvider.clearAllHistory();
-                    },
-                    child: const Text('Clear History', style: TextStyle(color: Colors.pink, fontSize: 12, fontWeight: FontWeight.bold)),
-                  ),
+                  );
+                }),
               ],
             ),
-            const SizedBox(height: 8),
-
-            Column(
-              children: orderProvider.orders.map((o) {
-                final isCurrent = o.id == currentOrder.id;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: isCurrent ? Colors.white : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: isCurrent ? const Color(0xFF059669) : Colors.transparent),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(o.orderNumber, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          Text('₹${o.totalAmount.toInt()} • ${o.paymentMethod}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                        ],
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: o.status == 'cancelled' ? Colors.pink.shade100 : const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          o.status.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            color: o.status == 'cancelled' ? Colors.pink : const Color(0xFF059669),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

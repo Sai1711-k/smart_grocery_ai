@@ -1,19 +1,20 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronLeft, MapPin, CreditCard, CheckCircle, Package, Truck, Box, FileText, Download, ArrowRight } from 'lucide-react';
+import { ChevronLeft, MapPin, CreditCard, CheckCircle, Package, Truck, Box, FileText, Download, ArrowRight, Phone, RefreshCw } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { useCart, useAuth } from '@/lib/providers';
 import { getValidImageUrl } from '@/lib/utils';
 
 // ============================================
-// Shared Types
+// Shared Types & Real-Time Stage Normalization
 // ============================================
 
 interface OrderItem {
   id?: string;
   name?: string;
   product_name?: string;
+  product_image?: string;
   quantity: number;
   price?: number;
   unit_price?: number;
@@ -35,10 +36,28 @@ interface Order {
   delivery_fee: number;
   payment_method: string;
   status: string;
+  delivery_partner_id?: string | null;
+  delivery_partner_name?: string | null;
+  delivery_partner_phone?: string | null;
+  partner_lat?: number | null;
+  partner_lng?: number | null;
+  accepted_at?: string | null;
+  packed_at?: string | null;
+  out_for_delivery_at?: string | null;
   created_at: string;
   delivered_at: string | null;
   items?: OrderItem[];
 }
+
+function normalizeStage(status?: string | null): string {
+  const s = (status || 'pending').toLowerCase().trim();
+  if (s === 'confirmed') return 'accepted';
+  if (s === 'processing' || s === 'preparing' || s === 'packed') return 'packing';
+  if (s === 'shipped' || s === 'on_the_way' || s === 'en_route') return 'out_for_delivery';
+  return s;
+}
+
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
 
 // ============================================
 // 1. CHECKOUT PROTOTYPE (Mobile Redesign)
@@ -228,612 +247,566 @@ export function CheckoutPrototype({ onBack, onSuccess }: { onBack: () => void, o
   );
 }
 
+
 // ============================================
-// 2. ORDER HISTORY & TRACKING (Mobile)
+// 2. ORDER HISTORY & REAL-TIME TRACKING
 // ============================================
 
-export function OrderHistoryPrototype({ initialOrderId, onBack, onNavigate }: { initialOrderId?: string | null, onBack?: () => void, onNavigate?: (view: string) => void }) {
+const STAGE_LABELS: Record<string, string> = {
+  pending: 'Placed (Awaiting Partner)',
+  accepted: 'Partner Accepted',
+  packing: 'Packing Items',
+  out_for_delivery: 'Out for Delivery',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
+
+const STAGE_BADGE_STYLES: Record<string, string> = {
+  pending: 'bg-amber-50 text-amber-700 border-amber-200',
+  accepted: 'bg-blue-50 text-blue-700 border-blue-200',
+  packing: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  out_for_delivery: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  delivered: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  cancelled: 'bg-red-50 text-red-700 border-red-200',
+};
+
+export function OrderHistoryPrototype({
+  initialOrderId,
+  onBack,
+  onNavigate,
+}: {
+  initialOrderId?: string | null;
+  onBack?: () => void;
+  onNavigate?: (view: string) => void;
+}) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const { session } = useAuth();
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
-
-  useEffect(() => {
-    // 1. Read local orders immediately from localStorage for instant, offline-resilient display
+  const fetchOrders = useCallback(async () => {
     let localOrders: Order[] = [];
     try {
       const stored = localStorage.getItem('grocery_orders');
-      if (stored) {
-        localOrders = JSON.parse(stored);
-      }
+      if (stored) localOrders = JSON.parse(stored);
       const lastOrderStr = localStorage.getItem('grocery_last_order');
-      if (lastOrderStr && localOrders.length === 0) {
-        localOrders = [JSON.parse(lastOrderStr)];
-      }
-    } catch (e) {}
+      if (lastOrderStr && localOrders.length === 0) localOrders = [JSON.parse(lastOrderStr)];
+    } catch {}
 
-    if (localOrders.length > 0) {
-      setOrders(localOrders);
-      if (initialOrderId) {
-        const found = localOrders.find((o: Order) => o.id === initialOrderId || o.order_number === initialOrderId);
-        setSelectedOrder(found || localOrders[0]);
-      } else {
-        setSelectedOrder(localOrders[0]);
+    let backendOrders: Order[] = [];
+    try {
+      const headers: Record<string, string> = {};
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
       }
-      setLoading(false);
-    }
-
-    // 2. Fetch remote orders in background if session available with valid JWT
-    const isRealJwt = session?.access_token && session.access_token.startsWith('ey');
-    if (isRealJwt) {
-      fetch(`${API_BASE}/orders/history`, {
-        headers: { Authorization: `Bearer ${session.access_token}` }
-      })
-      .then(async res => {
-        if (!res.ok) return null;
-        const ct = res.headers.get('content-type');
-        if (!ct || !ct.includes('application/json')) return null;
-        return res.json();
-      })
-      .then(result => {
-        if (result && result.success && Array.isArray(result.data) && result.data.length > 0) {
-          setOrders(result.data);
-          if (initialOrderId) {
-            const found = result.data.find((o: Order) => o.id === initialOrderId || o.order_number === initialOrderId);
-            if (found) setSelectedOrder(found);
-          }
+      const res = await fetch(`${API_BASE}/orders/history`, { headers });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          backendOrders = json.data;
         }
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, [session, initialOrderId]);
+      }
+      if (backendOrders.length === 0) {
+        const res2 = await fetch('/api/orders');
+        if (res2.ok) {
+          const j2 = await res2.json();
+          if (j2.success && Array.isArray(j2.data)) backendOrders = j2.data;
+        }
+      }
+    } catch {}
 
-  const handleSelect = (order: Order) => {
-    setSelectedOrder(order);
-  };
+    const map = new Map<string, Order>();
+    backendOrders.forEach((o: any) => {
+      map.set(o.id, { ...o, status: normalizeStage(o.status) });
+    });
+    localOrders.forEach((o: any) => {
+      const key = o.id || o.order_number;
+      if (!key) return;
+      const existing = map.get(key) || Array.from(map.values()).find((b) => b.order_number === key);
+      if (!existing) {
+        map.set(key, { ...o, status: normalizeStage(o.status) });
+      }
+    });
+
+    const combined = Array.from(map.values()).sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+    setOrders(combined);
+    setLoading(false);
+
+    if (initialOrderId) {
+      const found = combined.find((o) => o.id === initialOrderId || o.order_number === initialOrderId);
+      if (found) setSelectedOrder(found);
+    }
+  }, [session?.access_token, initialOrderId]);
+
+  useEffect(() => {
+    fetchOrders();
+    const timer = setInterval(fetchOrders, 6000);
+    return () => clearInterval(timer);
+  }, [fetchOrders]);
 
   if (selectedOrder) {
-    return <OrderTrackingView order={selectedOrder} onBack={() => { setSelectedOrder(null); if (onBack) onBack(); }} onNavigate={onNavigate} />;
+    return (
+      <OrderTrackingView
+        order={selectedOrder}
+        onBack={() => {
+          setSelectedOrder(null);
+          if (onBack) onBack();
+          fetchOrders();
+        }}
+        onNavigate={onNavigate}
+        onOrderUpdated={(updated) => {
+          setSelectedOrder(updated);
+          setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+        }}
+      />
+    );
   }
 
-  const activeOrders = orders.filter(o => o.status !== 'cancelled' && o.status !== 'delivered');
-  const historyOrders = orders.filter(o => o.status === 'cancelled' || o.status === 'delivered');
-
-  const handleClearHistoryItem = (orderId: string) => {
-    try {
-      const updated = orders.filter(o => o.id !== orderId && o.order_number !== orderId);
-      setOrders(updated);
-      localStorage.setItem('grocery_orders', JSON.stringify(updated));
-    } catch (e) {}
-  };
-
   return (
-    <div className="flex flex-col min-h-screen bg-neutral-50 px-6 py-8">
-      <h1 className="text-2xl font-black text-neutral-900 mb-6">My Orders & History</h1>
-      
-      {loading ? (
-        <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>
-      ) : orders.length === 0 ? (
-        /* ── Beautiful Empty State ── */
-        <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-16">
-          <div className="relative mb-6">
-            <div className="w-28 h-28 bg-gradient-to-br from-emerald-100 to-teal-50 rounded-full flex items-center justify-center shadow-lg shadow-emerald-100/50">
-              <Package size={48} className="text-emerald-400" />
-            </div>
-            <div className="absolute -top-1 -right-1 w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center animate-bounce" style={{ animationDuration: '2s' }}>
-              <span className="text-lg">📦</span>
-            </div>
-          </div>
-          <h2 className="text-xl font-black text-neutral-800 mb-2">No Orders Received Yet</h2>
-          <p className="text-sm text-neutral-400 font-medium max-w-xs mb-8 leading-relaxed">
-            Looks like you haven't placed any orders yet. Browse our fresh groceries and get started with your first order!
-          </p>
-          <button
-            onClick={() => onNavigate?.('home')}
-            className="px-8 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-sm rounded-2xl shadow-lg shadow-emerald-500/25 transition-all active:scale-[0.97] flex items-center gap-2"
+    <div className="flex flex-col min-h-screen bg-slate-50 pb-24">
+      <div className="bg-emerald-600 px-6 py-4 flex items-center justify-between sticky top-0 z-10 shadow-sm text-white">
+        <div className="flex items-center gap-2">
+          <h1 className="text-lg font-black">My Orders</h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <a
+            href="/delivery"
+            className="text-[11px] font-bold bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full flex items-center gap-1 transition-colors"
           >
-            <span>🛒</span>
-            <span>Start Shopping</span>
-            <ArrowRight size={16} />
+            <Truck size={13} /> Partner Mode
+          </a>
+          <button
+            onClick={fetchOrders}
+            className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
+            title="Refresh Orders"
+          >
+            <RefreshCw size={15} />
           </button>
-          <div className="flex items-center gap-4 mt-8">
-            {[
-              { icon: '⚡', text: '10-min delivery' },
-              { icon: '💰', text: 'Best prices' },
-              { icon: '🌿', text: 'Farm fresh' },
-            ].map(b => (
-              <span key={b.text} className="flex items-center gap-1 text-[11px] text-neutral-400 font-bold">
-                <span>{b.icon}</span>{b.text}
-              </span>
+        </div>
+      </div>
+
+      <div className="p-5 max-w-2xl w-full mx-auto space-y-4">
+        {loading ? (
+          <div className="space-y-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-white h-28 rounded-2xl animate-pulse border border-neutral-100" />
             ))}
           </div>
-        </div>
-      ) : (
-        <div className="space-y-6 max-w-md mx-auto w-full">
-          {/* SECTION 1: ACTIVE PLACED ORDERS */}
-          {activeOrders.length > 0 && (
-          <div>
-            <h2 className="text-xs font-black text-neutral-400 uppercase tracking-wider mb-3">Active Orders</h2>
-              <div className="space-y-3">
-                {activeOrders.map(order => {
-                  const orderTotal = Number(
-                    order.total_amount || 
-                    (order as any).totalAmount || 
-                    (order as any).total || 
-                    (order.items || []).reduce((sum, item) => sum + ((item.price || item.unit_price || 0) * item.quantity), 0)
-                  ) || 340;
-                  return (
-                    <div key={order.id} onClick={() => handleSelect(order)} className="bg-white p-5 rounded-3xl shadow-sm border border-neutral-100 cursor-pointer active:scale-[0.98] transition">
-                      <div className="flex justify-between items-center mb-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center font-bold">
-                            <Package size={18} />
-                          </div>
-                          <div>
-                            <h3 className="font-bold text-neutral-900 text-sm">{order.order_number}</h3>
-                            <p className="text-[11px] text-neutral-400">{new Date(order.created_at).toLocaleDateString()}</p>
-                          </div>
-                        </div>
-                        <span className="font-black text-emerald-600 text-sm">₹{orderTotal}</span>
-                      </div>
-                      <div className="flex items-center justify-between pt-3 border-t border-neutral-100">
-                        <span className="px-3 py-1 bg-emerald-50 text-emerald-600 text-xs font-extrabold rounded-full uppercase">
-                          {order.status}
-                        </span>
-                        <span className="text-xs font-bold text-emerald-600">Track Order →</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+        ) : orders.length === 0 ? (
+          <div className="bg-white rounded-3xl p-10 text-center border border-neutral-100 mt-6">
+            <div className="text-5xl mb-3">???</div>
+            <h2 className="font-black text-neutral-900 text-lg">No orders yet</h2>
+            <p className="text-neutral-500 text-sm mt-1">
+              Place an order to track real-time partner updates stage by stage.
+            </p>
+            <button
+              onClick={() => onNavigate?.('home')}
+              className="mt-5 bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-emerald-700"
+            >
+              Browse Groceries
+            </button>
           </div>
-          )}
+        ) : (
+          orders.map((order) => {
+            const st = normalizeStage(order.status);
+            return (
+              <div
+                key={order.id}
+                onClick={() => setSelectedOrder(order)}
+                className="bg-white p-5 rounded-3xl shadow-2xs border border-neutral-100 hover:border-emerald-200 transition-all cursor-pointer active:scale-[0.99]"
+              >
+                <div className="flex justify-between items-start gap-3 mb-3">
+                  <div>
+                    <p className="text-xs font-semibold text-neutral-400">
+                      Order #{order.order_number || order.id}
+                    </p>
+                    <p className="font-bold text-neutral-900 mt-0.5">
+                      {new Date(order.created_at).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                  </div>
+                  <span
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold border ${
+                      STAGE_BADGE_STYLES[st] || STAGE_BADGE_STYLES.pending
+                    }`}
+                  >
+                    {STAGE_LABELS[st] || st}
+                  </span>
+                </div>
 
-          {/* SECTION 2: ORDER HISTORY (DELIVERED & CANCELLED) */}
-          {historyOrders.length > 0 && (
-          <div>
-            <h2 className="text-xs font-black text-neutral-400 uppercase tracking-wider mb-3">Order History & Refunds</h2>
-              <div className="space-y-3">
-                {historyOrders.map(order => {
-                  const isCancelled = order.status === 'cancelled';
-                  const payMethod = order.payment_method || (order as any).paymentMethod || 'Online Payment';
-                  const isCOD = payMethod.toLowerCase().includes('cash') || payMethod.toLowerCase().includes('cod');
-                  const orderTotal = Number(
-                    order.total_amount || 
-                    (order as any).totalAmount || 
-                    (order as any).total || 
-                    (order.items || []).reduce((sum, item) => sum + ((item.price || item.unit_price || 0) * item.quantity), 0)
-                  ) || 340;
+                {order.delivery_partner_name && (
+                  <p className="text-xs text-emerald-700 font-semibold mb-2 flex items-center gap-1.5">
+                    <Truck size={13} /> Partner: {order.delivery_partner_name}
+                  </p>
+                )}
 
-                  return (
-                    <div key={order.id} className="bg-white p-5 rounded-3xl shadow-sm border border-neutral-100 space-y-3">
-                      <div className="flex justify-between items-center">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 ${isCancelled ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'} rounded-full flex items-center justify-center font-bold`}>
-                            {isCancelled ? '❌' : '✓'}
-                          </div>
-                          <div>
-                            <h3 className="font-bold text-neutral-900 text-sm">{order.order_number}</h3>
-                            <p className="text-[11px] text-neutral-400">{new Date(order.created_at).toLocaleDateString()}</p>
-                          </div>
-                        </div>
-                        <span className={`font-black text-sm ${isCancelled ? 'text-rose-600 line-through' : 'text-neutral-900'}`}>₹{orderTotal}</span>
-                      </div>
-
-                      {/* Refund notice according to payment method */}
-                      {isCancelled ? (
-                        <div className="p-3 bg-rose-50 rounded-2xl border border-rose-100 text-xs text-rose-700 space-y-1">
-                          <div className="flex items-center justify-between font-bold">
-                            <span className="uppercase text-[10px] tracking-wider text-rose-800">Cancelled Order</span>
-                            <span className="text-[10px] text-rose-500 font-normal">Method: {payMethod}</span>
-                          </div>
-                          <p className="leading-relaxed">
-                            {isCOD ? (
-                              <span>Paid via <strong>Cash on Delivery</strong> (No refund applicable).</span>
-                            ) : (
-                              <span>100% refund of <strong>₹{orderTotal}</strong> initiated to <strong>{payMethod}</strong> (credited within 24 hours).</span>
-                            )}
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="p-2.5 bg-emerald-50 rounded-2xl text-xs text-emerald-700 font-medium">
-                          Delivered Successfully • Paid via {payMethod}
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-between pt-2 border-t border-neutral-100">
-                        <span className="text-[11px] text-neutral-400">{(order.items || []).length} Items</span>
-                        <button 
-                          onClick={() => handleClearHistoryItem(order.id)} 
-                          className="text-xs font-bold text-neutral-400 hover:text-rose-500 transition-colors"
-                        >
-                          Remove from History
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                <div className="flex justify-between items-center pt-3 border-t border-neutral-100">
+                  <div>
+                    <span className="text-xs text-neutral-400 font-medium">Total Payable</span>
+                    <p className="text-base font-black text-emerald-700">
+                      ?{Math.round(Number(order.total_amount || 0))}
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
+                    Track Live <ArrowRight size={14} />
+                  </span>
+                </div>
               </div>
-          </div>
-          )}
-        </div>
-      )}
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }
 
-function OrderTrackingView({ order, onBack, onNavigate }: { order: Order, onBack: () => void, onNavigate?: (view: string) => void }) {
-  const steps = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'];
-  const labels: Record<string, string> = { pending: 'Order Placed', confirmed: 'Confirmed', processing: 'Processing', shipped: 'On the way', delivered: 'Delivered' };
-  const icons = [FileText, CheckCircle, Box, Truck, MapPin];
-  
-  const [orderStatus, setOrderStatus] = useState(order.status);
-  const [secondsRemaining, setSecondsRemaining] = useState<number>(1500); // 25 minutes default = 1500 seconds
-  const [showCancelModal, setShowCancelModal] = useState(false);
-
-  useEffect(() => {
-    if (orderStatus === 'cancelled' || orderStatus === 'delivered') return;
-    const createdAt = new Date(order.created_at).getTime();
-    const twentyFiveMinWindow = createdAt + 25 * 60 * 1000; // 25 minutes
-    
-    const interval = setInterval(() => {
-      const now = Date.now();
-      const diff = Math.max(0, Math.floor((twentyFiveMinWindow - now) / 1000));
-      setSecondsRemaining(diff);
-
-      // Automatically mark order as delivered after 25 minutes
-      if (diff === 0) {
-        setOrderStatus('delivered');
-        try {
-          const stored = localStorage.getItem('grocery_orders');
-          if (stored) {
-            const parsed = JSON.parse(stored);
-            const updated = parsed.map((o: Order) => (o.id === order.id || o.order_number === order.order_number) ? { ...o, status: 'delivered', delivered_at: new Date().toISOString() } : o);
-            localStorage.setItem('grocery_orders', JSON.stringify(updated));
-          }
-        } catch (e) {}
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [order.created_at, order.id, order.order_number, orderStatus]);
-
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('grocery_user_coords');
-      if (stored) {
-        try { return JSON.parse(stored); } catch (e) {}
-      }
-    }
-    return { lat: 13.0035, lng: 80.0033 }; // Chennai / Thandalam / Chettipedu coordinates
+function OrderTrackingView({
+  order: initialOrder,
+  onBack,
+  onNavigate,
+  onOrderUpdated,
+}: {
+  order: Order;
+  onBack: () => void;
+  onNavigate?: (view: string) => void;
+  onOrderUpdated?: (updated: Order) => void;
+}) {
+  const { session } = useAuth();
+  const [liveOrder, setLiveOrder] = useState<Order>({
+    ...initialOrder,
+    status: normalizeStage(initialOrder.status),
   });
+  const [streamConnected, setStreamConnected] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [actionError, setActionError] = useState('');
 
-  const [activeAddress, setActiveAddress] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('grocery_active_address') || 'Chettipedu, Thandalam, Chennai, PIN: 602105';
-    }
-    return 'Chettipedu, Thandalam, Chennai, PIN: 602105';
-  });
-
-  const [driverProgress, setDriverProgress] = useState(35);
-  const [gpsActive, setGpsActive] = useState(true);
-
-  // Continuous real-time GPS tracking for live Google Map updates
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'geolocation' in navigator) {
-      const watchId = navigator.geolocation.watchPosition(
-        (pos) => {
-          setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-          setGpsActive(true);
-        },
-        (err) => console.log('Geolocation watch fallback:', err.message),
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
-      );
-      return () => navigator.geolocation.clearWatch(watchId);
-    }
-  }, []);
-
-  // Simulated live driver movement
-  useEffect(() => {
-    const moveInterval = setInterval(() => {
-      setDriverProgress(prev => (prev >= 90 ? 20 : prev + 2));
-    }, 3000);
-    return () => clearInterval(moveInterval);
-  }, []);
-
-  const confirmCancel = async () => {
-    setShowCancelModal(false);
-    setOrderStatus('cancelled');
-
-    // Save cancellation in local storage array
+  const syncOrder = useCallback(async () => {
     try {
-      const stored = localStorage.getItem('grocery_orders');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        const updated = parsed.map((o: Order) => (o.id === order.id || o.order_number === order.order_number) ? { ...o, status: 'cancelled' } : o);
-        localStorage.setItem('grocery_orders', JSON.stringify(updated));
+      const headers: Record<string, string> = {};
+      if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`;
+      const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(liveOrder.id)}`, { headers });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.data) {
+          const updated = { ...json.data, status: normalizeStage(json.data.status) };
+          setLiveOrder(updated);
+          onOrderUpdated?.(updated);
+          return;
+        }
       }
-    } catch (e) {}
+      const res2 = await fetch(`/api/orders?id=${encodeURIComponent(liveOrder.id)}`);
+      if (res2.ok) {
+        const j2 = await res2.json();
+        if (j2.success && j2.data) {
+          const updated = { ...j2.data, status: normalizeStage(j2.data.status) };
+          setLiveOrder(updated);
+          onOrderUpdated?.(updated);
+        }
+      }
+    } catch {}
+  }, [liveOrder.id, session?.access_token, onOrderUpdated]);
 
+  useEffect(() => {
+    syncOrder();
+    const poll = setInterval(syncOrder, 3500);
+
+    let es: EventSource | null = null;
+    if (session?.access_token && typeof EventSource !== 'undefined') {
+      try {
+        es = new EventSource(
+          `${API_BASE}/orders/${encodeURIComponent(liveOrder.id)}/stream?token=${encodeURIComponent(
+            session.access_token
+          )}`
+        );
+        es.onopen = () => setStreamConnected(true);
+        es.onmessage = (evt) => {
+          try {
+            const payload = JSON.parse(evt.data);
+            if (payload.order) {
+              const updated = { ...payload.order, status: normalizeStage(payload.order.status) };
+              setLiveOrder(updated);
+              onOrderUpdated?.(updated);
+            }
+          } catch {}
+        };
+        es.onerror = () => setStreamConnected(false);
+      } catch {
+        setStreamConnected(false);
+      }
+    }
+
+    return () => {
+      clearInterval(poll);
+      es?.close();
+    };
+  }, [liveOrder.id, session?.access_token, syncOrder, onOrderUpdated]);
+
+  const handleCancelOrder = async () => {
+    setIsCancelling(true);
+    setActionError('');
     try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}/orders/${order.id}/cancel`, { method: 'POST' });
-    } catch (e) {}
-
-    // Immediately exit tracking view and return to My Orders list view
-    onBack();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`;
+      const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(liveOrder.id)}/cancel`, {
+        method: 'POST',
+        headers,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.data) {
+        const updated = { ...data.data, status: normalizeStage(data.data.status) };
+        setLiveOrder(updated);
+        onOrderUpdated?.(updated);
+      } else {
+        setActionError(data.error || 'Cannot cancel order in current stage');
+      }
+    } catch {
+      setActionError('Network error while cancelling order');
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
-  const mins = Math.floor(secondsRemaining / 60);
-  const secs = secondsRemaining % 60;
-  const timerDisplay = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  const currentStage = normalizeStage(liveOrder.status);
+  const steps = ['pending', 'accepted', 'packing', 'out_for_delivery', 'delivered'];
+  const currentStepIdx = steps.indexOf(currentStage);
 
-  const currentStepIndex = steps.indexOf(orderStatus);
-  const currentIndex = currentStepIndex;
-  const etaText = orderStatus === 'delivered' ? 'Delivered' : orderStatus === 'cancelled' ? 'Order Cancelled' : 'Arriving in 25 mins';
-  const estimatedArrival = new Date(new Date(order.created_at).getTime() + 30 * 60000);
-  const arrivalTimeStr = estimatedArrival.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const stageRows = [
+    {
+      key: 'pending',
+      title: 'Order Placed',
+      desc: 'Waiting for delivery partner confirmation',
+      time: liveOrder.created_at,
+    },
+    {
+      key: 'accepted',
+      title: 'Accepted by Partner',
+      desc: liveOrder.delivery_partner_name
+        ? `${liveOrder.delivery_partner_name} accepted your order`
+        : 'Delivery partner assigned to your order',
+      time: liveOrder.accepted_at,
+    },
+    {
+      key: 'packing',
+      title: 'Packing Items',
+      desc: 'Store & partner verifying and packing groceries',
+      time: liveOrder.packed_at,
+    },
+    {
+      key: 'out_for_delivery',
+      title: 'Out for Delivery',
+      desc: 'Delivery partner is on the way to your address',
+      time: liveOrder.out_for_delivery_at,
+    },
+    {
+      key: 'delivered',
+      title: 'Delivered',
+      desc: 'Order handed over safely at your doorstep',
+      time: liveOrder.delivered_at,
+    },
+  ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-neutral-50 pb-24">
-      {/* Top Header */}
-      <div className="bg-white px-6 py-4 border-b border-neutral-100 flex items-center gap-4 sticky top-0 z-30 shadow-sm">
-        <button onClick={onBack} className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-700 hover:bg-neutral-200 transition">
-          <ChevronLeft size={18} />
-        </button>
-        <div>
-          <h1 className="font-bold text-neutral-900 text-base">Order Tracking</h1>
-          <p className="text-xs text-neutral-500 font-medium">{order.order_number}</p>
+    <div className="flex flex-col min-h-screen bg-slate-50 pb-28">
+      <div className="bg-white px-5 py-4 flex items-center justify-between border-b border-neutral-100 sticky top-0 z-10 shadow-2xs">
+        <div className="flex items-center">
+          <button onClick={onBack} className="p-2 hover:bg-neutral-100 rounded-full mr-2">
+            <ChevronLeft size={22} className="text-neutral-700" />
+          </button>
+          <div>
+            <h1 className="text-base font-black text-neutral-900">
+              Order #{liveOrder.order_number || liveOrder.id}
+            </h1>
+            <p className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1.5">
+              <span
+                className={`inline-block w-2 h-2 rounded-full ${
+                  streamConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                }`}
+              />
+              {streamConnected ? 'Real-Time Live Stream Active' : 'Live Syncing'}
+            </p>
+          </div>
         </div>
+        <a
+          href="/delivery"
+          className="text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl hover:bg-emerald-100"
+        >
+          Partner Portal
+        </a>
       </div>
 
-      <div className="px-6 py-6 space-y-6 max-w-md mx-auto w-full">
-        {/* ACTIVE 25-MIN DELIVERY BANNER */}
-        {orderStatus !== 'cancelled' && (
-          <div className="p-5 rounded-3xl bg-emerald-50/80 border border-emerald-200 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <h3 className="font-extrabold text-sm text-emerald-950">
-                  {secondsRemaining > 0 ? '25-Minute Express Delivery Active' : '🎉 Order Delivered Successfully'}
-                </h3>
-              </div>
-              {secondsRemaining > 0 && (
-                <span className="font-mono font-black text-sm text-emerald-600 bg-emerald-100 px-3 py-1 rounded-full">
-                  ⏱️ {timerDisplay}
-                </span>
+      <div className="p-5 max-w-2xl w-full mx-auto space-y-5">
+        {/* Status Summary Banner */}
+        <div
+          className={`rounded-3xl p-5 border shadow-2xs ${
+            currentStage === 'cancelled'
+              ? 'bg-red-50 border-red-200 text-red-900'
+              : 'bg-white border-emerald-200/70 text-neutral-900'
+          }`}
+        >
+          <span className="inline-block text-[10px] font-black uppercase tracking-widest bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full">
+            Live Order Stage
+          </span>
+          <h2 className="text-xl font-black mt-2">
+            {STAGE_LABELS[currentStage] || currentStage}
+          </h2>
+          <p className="text-xs text-neutral-500 mt-1">
+            Updates automatically as your delivery partner progresses each stage.
+          </p>
+        </div>
+
+        {/* Real Assigned Partner Card */}
+        <div className="bg-white rounded-3xl p-5 border border-neutral-100 shadow-2xs flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
+              <Truck size={22} />
+            </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                Delivery Partner
+              </p>
+              <p className="font-bold text-neutral-900 text-sm">
+                {liveOrder.delivery_partner_name || 'Awaiting Partner Acceptance'}
+              </p>
+              <p className="text-xs text-neutral-500 mt-0.5">
+                {liveOrder.delivery_partner_phone || 'Will appear once accepted'}
+              </p>
+              {liveOrder.partner_lat && liveOrder.partner_lng && (
+                <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">
+                  Live GPS: {Number(liveOrder.partner_lat).toFixed(4)}, {Number(liveOrder.partner_lng).toFixed(4)}
+                </p>
               )}
             </div>
-
-            {secondsRemaining > 0 ? (
-              <div className="space-y-3">
-                <p className="text-xs text-neutral-600 leading-relaxed">
-                  Your order is being dispatched and will be delivered to your address in <strong>{timerDisplay} minutes</strong>.
-                </p>
-                <div className="flex gap-2">
-                  <button 
-                    onClick={() => setShowCancelModal(true)}
-                    className="flex-1 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 transition-colors border border-rose-200"
-                  >
-                    Cancel Order (Instant Refund)
-                  </button>
-                  <button 
-                    onClick={() => {
-                      if (onNavigate) onNavigate('home');
-                      else onBack();
-                    }}
-                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 transition-colors shadow-md shadow-emerald-600/20"
-                  >
-                    + Add Items to Order
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="p-3 bg-neutral-100 rounded-2xl border border-neutral-200 text-center mt-2">
-                <p className="text-xs font-bold text-neutral-700">
-                  🔒 10-Minute Order Window Closed — Order Locked & In Transit
-                </p>
-                <p className="text-[11px] text-neutral-400 mt-1">
-                  Modifications, item additions, and order cancellations are now disabled.
-                </p>
-              </div>
-            )}
           </div>
-        )}
-
-        {/* CANCELLED STATUS VIEW – Redirect to Order History */}
-        {orderStatus === 'cancelled' ? (
-          <div className="p-6 bg-white rounded-3xl border border-neutral-100 text-center space-y-4">
-            <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center font-bold text-xl mx-auto">
-              ❌
-            </div>
-            <div>
-              <h3 className="font-extrabold text-neutral-900 text-base">Order {order.order_number} Cancelled</h3>
-              <p className="text-xs text-neutral-500 mt-1">This order has been moved to your Order History.</p>
-            </div>
-            <button
-              onClick={onBack}
-              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl shadow-md transition-all"
+          {liveOrder.delivery_partner_phone && (
+            <a
+              href={`tel:${liveOrder.delivery_partner_phone}`}
+              className="p-3 rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
             >
-              View My Orders & History →
-            </button>
-          </div>
-        ) : (
-          <>
-            {/* Order Header */}
-            <div className="bg-white rounded-3xl p-6 shadow-sm border border-neutral-100 flex justify-between items-center">
-              <div>
-                <p className="text-xs text-neutral-500 mb-1">Order ID</p>
-                <p className="font-bold text-neutral-900">{order.order_number}</p>
-              </div>
-              <button className="flex items-center gap-2 text-emerald-600 font-bold text-sm bg-emerald-50 px-4 py-2 rounded-xl">
-                <Download size={16} /> Invoice
-              </button>
-            </div>
+              <Phone size={18} />
+            </a>
+          )}
+        </div>
 
-            {/* Interactive Live Google Maps Tracking */}
-            {/* Interactive Live Google Maps Tracking */}
-            <div className="bg-slate-900 rounded-3xl h-72 relative overflow-hidden shadow-xl border border-slate-800">
-              <iframe
-                title="Real Live Google Map Tracking"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                loading="lazy"
-                allowFullScreen
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(coords ? `${coords.lat},${coords.lng}` : activeAddress)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
-                className="w-full h-full object-cover"
-              />
-
-              {/* Live GPS Active Badge */}
-              <div className="absolute top-3 left-3 z-20 bg-slate-900/90 backdrop-blur-md text-white text-[11px] font-extrabold px-3 py-1.5 rounded-full shadow-lg border border-slate-700 flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full ${gpsActive ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'}`} />
-                <span>{gpsActive ? 'Live GPS Connected' : 'Acquiring GPS...'}</span>
-              </div>
-
-              {/* Recenter Live Location Button */}
-              <button
-                onClick={() => {
-                  if ('geolocation' in navigator) {
-                    navigator.geolocation.getCurrentPosition(pos => {
-                      setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-                      setGpsActive(true);
-                    });
-                  }
-                }}
-                className="absolute top-3 right-3 z-20 bg-white/95 backdrop-blur-md text-emerald-700 font-extrabold text-xs px-3.5 py-1.5 rounded-full shadow-lg border border-slate-200 flex items-center gap-1.5 hover:bg-emerald-50 transition active:scale-95"
-              >
-                <MapPin size={14} className="text-emerald-600" />
-                <span>My Live Location</span>
-              </button>
-
-              {/* Animated GPS Live Driver Pulse Overlay */}
-              <div 
-                className="absolute z-10 transition-all duration-1000 ease-in-out w-11 h-11 bg-gradient-to-tr from-emerald-600 to-teal-500 text-white rounded-full flex items-center justify-center shadow-2xl ring-4 ring-emerald-400/50"
-                style={{ left: `${Math.min(85, Math.max(15, driverProgress))}%`, top: `${Math.min(75, Math.max(20, 75 - driverProgress * 0.5))}%` }}
-              >
-                <Truck size={22} className="animate-pulse" />
-              </div>
-
-              {/* Store Pin */}
-              <div className="absolute top-[25%] right-[20%] z-10 w-9 h-9 bg-white text-emerald-600 rounded-full flex items-center justify-center shadow-lg border-2 border-emerald-500">
-                <MapPin size={18} className="text-emerald-600" />
-              </div>
-
-              {/* ETA Badge Overlay */}
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 bg-white/95 backdrop-blur-md px-5 py-2.5 rounded-2xl shadow-xl border border-slate-200 font-bold text-sm text-slate-900 flex items-center gap-2">
-                <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping" />
-                {etaText}
-              </div>
-            </div>
-
-            {/* Route Details */}
-            <div className="bg-white rounded-3xl p-5 shadow-sm border border-neutral-100 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-neutral-100 text-neutral-500 flex items-center justify-center shrink-0"><Box size={14} /></div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-neutral-400 font-semibold uppercase tracking-wider">From Hub</p>
-                  <p className="text-sm font-bold text-neutral-900 truncate">FreshCart Super Hub #104 — Chennai</p>
-                </div>
-              </div>
-              <div className="ml-4 border-l-2 border-dashed border-neutral-200 h-4 my-1"></div>
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0"><MapPin size={14} /></div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-neutral-400 font-semibold uppercase tracking-wider">Delivery To</p>
-                  <p className="text-sm font-bold text-neutral-900 truncate">{activeAddress || order.delivery_address}</p>
-                </div>
-              </div>
-              <div className="pt-3 mt-3 border-t border-neutral-100 flex justify-between items-center">
-                <span className="text-sm font-bold text-neutral-600">Expected Arrival</span>
-                <span className="text-sm font-black text-emerald-600">{arrivalTimeStr}</span>
-              </div>
-            </div>
-
-            {/* Driver Details */}
-            <div className="bg-white rounded-3xl p-5 shadow-sm border border-neutral-100 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-neutral-200 rounded-full overflow-hidden shrink-0 border-2 border-white shadow-sm">
-                  <img src="https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=200&q=80" alt="Driver" className="w-full h-full object-cover" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-neutral-900 text-sm">Rahul Sharma</h3>
-                  <p className="text-xs text-neutral-500 flex items-center gap-1 mt-0.5"><span className="text-amber-400 font-black">★ 4.9</span> (2.4k deliveries)</p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => alert('Opening live chat with delivery agent Rahul...')} className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <span className="text-lg">💬</span>
-                </button>
-                <button onClick={() => alert('Calling delivery agent Rahul Sharma at +91 98765 43210')} className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/30">
-                  <span className="text-lg">📞</span>
-                </button>
-              </div>
-            </div>
-            {/* Delivery Status Timeline */}
-            <h2 className="text-sm font-bold text-neutral-500 uppercase tracking-wider mb-4">Delivery Status</h2>
-            <div className="bg-white p-6 rounded-3xl shadow-sm border border-neutral-100 pl-8">
-              <div className="relative">
-                <div className="absolute left-6 top-6 bottom-6 w-1 bg-neutral-100 rounded-full"></div>
-                <div className="absolute left-6 top-6 w-1 bg-emerald-600 rounded-full transition-all duration-1000" style={{ height: `${(currentIndex / (steps.length - 1)) * 100}%` }}></div>
-                
-                <div className="space-y-8 relative z-10">
-                  {steps.map((step, idx) => {
-                    const isCompleted = idx <= currentIndex;
-                    const Icon = icons[idx];
-                    return (
-                      <div key={step} className="flex gap-6 items-center">
-                        <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 border-4 transition-colors duration-500 ${isCompleted ? 'bg-emerald-600 border-emerald-100 text-white' : 'bg-white border-neutral-100 text-neutral-400'}`}>
-                          <Icon size={20} />
-                        </div>
-                        <div>
-                          <h3 className={`font-bold text-sm ${isCompleted ? 'text-neutral-900' : 'text-neutral-400'}`}>{labels[step]}</h3>
-                          <p className="text-xs text-neutral-400 mt-1">{isCompleted ? new Date(order.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '--:--'}</p>
-                        </div>
+        {/* 5-Stage Real-Time Stepper */}
+        {currentStage !== 'cancelled' && (
+          <div className="bg-white p-5 rounded-3xl border border-neutral-100 shadow-2xs">
+            <h3 className="text-xs font-bold text-neutral-400 uppercase tracking-wider mb-5">
+              Stage-by-Stage Progress
+            </h3>
+            <div className="relative pl-6 space-y-6">
+              <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-neutral-100" />
+              {stageRows.map((step, idx) => {
+                const done = idx <= currentStepIdx;
+                const active = idx === currentStepIdx;
+                return (
+                  <div key={step.key} className="relative">
+                    <div
+                      className={`absolute -left-6 top-0.5 w-6 h-6 rounded-full flex items-center justify-center border-2 transition-colors ${
+                        active
+                          ? 'bg-emerald-600 border-emerald-200 text-white shadow-sm'
+                          : done
+                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                          : 'bg-white border-neutral-200 text-neutral-300'
+                      }`}
+                    >
+                      <CheckCircle size={13} />
+                    </div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p
+                          className={`text-sm font-bold ${
+                            done ? 'text-neutral-900' : 'text-neutral-400'
+                          }`}
+                        >
+                          {step.title}
+                        </p>
+                        <p className="text-xs text-neutral-500 mt-0.5">{step.desc}</p>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
+                      {step.time && (
+                        <span className="text-[10px] font-semibold text-neutral-400 shrink-0">
+                          {new Date(step.time).toLocaleTimeString('en-IN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </>
+          </div>
         )}
-      </div>
 
-      {/* CANCELLATION CONFIRMATION MODAL */}
-      {showCancelModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-6 animate-fade-in">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-neutral-100 text-center space-y-4">
-            <div className="w-14 h-14 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto text-2xl">
-              ⚠️
-            </div>
+        {/* Delivery Address & Items */}
+        <div className="bg-white p-5 rounded-3xl border border-neutral-100 shadow-2xs space-y-4">
+          <div className="flex items-start gap-3">
+            <MapPin size={18} className="text-emerald-600 shrink-0 mt-0.5" />
             <div>
-              <h3 className="font-extrabold text-lg text-neutral-900">Cancel Order #{order.order_number}?</h3>
-              <p className="text-xs text-neutral-500 mt-2 leading-relaxed">
-                Are you sure you want to cancel your order? A 100% instant refund of <span className="font-bold text-emerald-600">₹{order.total_amount}</span> will be credited back to your account.
+              <p className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
+                Delivery Address
+              </p>
+              <p className="text-sm font-semibold text-neutral-800 mt-0.5">
+                {liveOrder.delivery_address}
               </p>
             </div>
-            <div className="space-y-2 pt-2">
-              <button
-                onClick={() => setShowCancelModal(false)}
-                className="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20"
-              >
-                No, Keep My Order
-              </button>
-              <button
-                onClick={confirmCancel}
-                className="w-full py-3 rounded-2xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 transition-all border border-rose-200"
-              >
-                Yes, Cancel Order &amp; Refund
-              </button>
+          </div>
+
+          {Array.isArray(liveOrder.items) && liveOrder.items.length > 0 && (
+            <div className="pt-3 border-t border-neutral-100 space-y-2">
+              <p className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
+                Items ({liveOrder.items.length})
+              </p>
+              {liveOrder.items.map((it, idx) => (
+                <div key={idx} className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={getValidImageUrl(it.image_url || it.product_image, it.name || it.product_name || '')}
+                      alt={it.name || it.product_name || ''}
+                      className="w-9 h-9 rounded-lg object-contain bg-neutral-50 border border-neutral-100 shrink-0"
+                    />
+                    <span className="truncate font-medium text-neutral-800">
+                      {it.name || it.product_name} ? {it.quantity}
+                    </span>
+                  </div>
+                  <span className="font-bold text-neutral-900 shrink-0">
+                    ?{Math.round(Number(it.total_price ?? Number(it.unit_price ?? it.price ?? 0) * it.quantity))}
+                  </span>
+                </div>
+              ))}
             </div>
+          )}
+
+          <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
+            <span className="text-sm font-bold text-neutral-600">Total ({liveOrder.payment_method})</span>
+            <span className="text-lg font-black text-emerald-700">
+              ?{Math.round(Number(liveOrder.total_amount || 0))}
+            </span>
           </div>
         </div>
-      )}
+
+        {actionError && (
+          <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-4 py-3 rounded-xl">
+            {actionError}
+          </div>
+        )}
+
+        {(currentStage === 'pending' || currentStage === 'accepted') && (
+          <button
+            disabled={isCancelling}
+            onClick={handleCancelOrder}
+            className="w-full py-3.5 rounded-2xl border border-red-200 bg-red-50 text-red-600 font-bold text-sm hover:bg-red-100 transition-colors"
+          >
+            {isCancelling ? 'Cancelling...' : 'Cancel Order'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

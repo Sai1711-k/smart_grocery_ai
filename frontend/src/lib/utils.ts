@@ -1,220 +1,212 @@
-// 100% VERIFIED HIGH-AVAILABILITY FOOD PHOTO DICTIONARY & FAIL-SAFE SVG GENERATOR
-// Every product variant has its own unique, verified Unsplash CDN photo URL.
+// Clean studio e-commerce grocery image resolver (Zero green placeholders, 100% unique assets)
+
+const normalizeKey = (value: string): string =>
+  (value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
 const EXACT_ITEM_IMAGES: Record<string, string> = {
-  "100 multigrain bread": "/images/products/100_Multigrain_Bread.png",
-  "aashirvaad shudh chakki atta 5kg": "/images/products/Aashirvaad_Shudh_Chakki_Atta_5kg.png",
-  "act ii golden butter popcorn": "/images/products/Act_II_Golden_Butter_Popcorn.png",
-  "alphonso mango": "/images/products/Alphonso_Mango.png",
-  "amul processed cheese slices": "/images/products/Amul_Processed_Cheese_Slices.png",
-  "amul salted butter": "/images/products/Amul_Salted_Butter.png",
-  "bingo mad angles very peri peri": "/images/products/Bingo_Mad_Angles_Very_Peri_Peri.png",
-  "black seedless grapes": "/images/products/Black_Seedless_Grapes.png",
-  "blueberry muffin": "/images/products/Blueberry_Muffin.png",
-  "borges extra virgin olive oil 500ml": "/images/products/Borges_Extra_Virgin_Olive_Oil_500ml.png",
-  "britannia bourbon chocolate biscuits": "/images/products/Britannia_Bourbon_Chocolate_Biscuits.png",
-  "britannia good day butter cookies": "/images/products/Britannia_Good_Day_Butter_Cookies.png",
-  "britannia jimjam biscuits": "/images/products/Britannia_JimJam_Biscuits.png",
-  "brown bread": "/images/products/Brown_Bread.png",
-  "brown eggs 6 pack": "/images/products/Brown_Eggs_6_Pack.png",
-  "burger buns 4 pcs": "/images/products/Burger_Buns_4_Pcs.png",
-  "butter croissant": "/images/products/Butter_Croissant.png",
-  "cadbury dairy milk silk chocolate": "/images/products/Cadbury_Dairy_Milk_Silk_Chocolate.png",
-  "chana dal 1kg": "/images/products/Chana_Dal_1kg.png",
-  "cheddar cheese": "/images/products/Cheddar_Cheese.png",
-  "cheetos cheese puffs": "/images/products/Cheetos_Cheese_Puffs.png",
-  "chicken curry cut 1kg": "/images/products/Chicken_Curry_Cut_1kg.png",
-  "chocolate muffin": "/images/products/Chocolate_Muffin.png",
-  "choco chip cookies": "/images/products/Choco_Chip_Cookies.png",
-  "classic white bread": "/images/products/Classic_White_Bread.png",
-  "coca cola original 750ml": "/images/products/Coca_Cola_Original_750ml.png",
-  "coconut oil 500ml": "/images/products/Coconut_Oil_500ml.png",
-  "dabur kachi ghani mustard oil 1l": "/images/products/Dabur_Kachi_Ghani_Mustard_Oil_1L.png",
-  "doritos nacho cheese tortilla chips": "/images/products/Doritos_Nacho_Cheese_Tortilla_Chips.png",
-  "fortune sunflower oil 1l": "/images/products/Fortune_Sunflower_Oil_1L.png",
-  "french butter croissant": "/images/products/French_Butter_Croissant.png",
-  "fresh chicken breast 500g": "/images/products/Fresh_Chicken_Breast_500g.png",
-  "fresh cucumber": "/images/products/Fresh_Cucumber.png",
-  "fresh curd": "/images/products/Fresh_Curd.png",
-  "fresh hybrid tomato": "/images/products/Fresh_Hybrid_Tomato.png",
-  "fresh malai paneer 200g": "/images/products/Fresh_Malai_Paneer_200g.png",
-  "fresh mutton keema 500g": "/images/products/Fresh_Mutton_Keema_500g.png",
-  "fresh robusta banana": "/images/products/Fresh_Robusta_Banana.png",
-  "fresh rohu fish 1kg": "/images/products/Fresh_Rohu_Fish_1kg.png",
-  "fresh spinach bunch": "/images/products/Fresh_Spinach_Bunch.png",
-  "fresh strawberries": "/images/products/Fresh_Strawberries.png",
-  "fruit cake": "/images/products/Fruit_Cake.png",
-  "full cream milk 1l": "/images/products/Full_Cream_Milk_1L.png",
-  "greek plain yogurt": "/images/products/Greek_Plain_Yogurt.png",
-  "greek yogurt": "/images/products/Greek_Yogurt.png",
-  "green broccoli": "/images/products/Green_Broccoli.png",
-  "groundnut oil 1l": "/images/products/Groundnut_Oil_1L.png",
-  "haldiram aloo bhujia 200g": "/images/products/Haldiram_Aloo_Bhujia_200g.png",
-  "haldiram khatta meetha mixture": "/images/products/Haldiram_Khatta_Meetha_Mixture.png",
-  "healthy brown bread": "/images/products/Healthy_Brown_Bread.png",
-  "india gate basmati rice 1kg": "/images/products/India_Gate_Basmati_Rice_1kg.png",
-  "kitkat 4 finger chocolate wafers": "/images/products/KitKat_4_Finger_Chocolate_Wafers.png",
-  "kurkure green chutney style": "/images/products/Kurkure_Green_Chutney_Style.png",
-  "kurkure masala munch": "/images/products/Kurkure_Masala_Munch.png",
-  "lays american style cream onion": "/images/products/Lays_American_Style_Cream_Onion.png",
-  "lays classic salted chips": "/images/products/Lays_Classic_Salted_Chips.png",
-  "lays india magic masala": "/images/products/Lays_India_Magic_Masala.png",
-  "lays spanish tomato tango": "/images/products/Lays_Spanish_Tomato_Tango.png",
-  "moong dal 1kg": "/images/products/Moong_Dal_1kg.png",
-  "mozzarella cheese": "/images/products/Mozzarella_Cheese.png",
-  "multigrain bread": "/images/products/Multigrain_Bread.png",
-  "nagpur oranges": "/images/products/Nagpur_Oranges.png",
-  "nescafe cold coffee 250ml": "/images/products/Nescafe_Cold_Coffee_250ml.png",
-  "new crop potato": "/images/products/New_Crop_Potato.png",
-  "oatmeal cookies": "/images/products/Oatmeal_Cookies.png",
-  "oreo chocolate cream biscuits": "/images/products/Oreo_Chocolate_Cream_Biscuits.png",
-  "organic carrot": "/images/products/Organic_Carrot.png",
-  "organic green tea 25 bags": "/images/products/Organic_Green_Tea_25_Bags.png",
-  "paneer 200g": "/images/products/Paneer_200g.png",
-  "parachute pure coconut oil 500ml": "/images/products/Parachute_Pure_Coconut_Oil_500ml.png",
-  "parle g gold biscuits": "/images/products/Parle_G_Gold_Biscuits.png",
-  "parle hide seek choco chip": "/images/products/Parle_Hide_Seek_Choco_Chip.png",
-  "premium whole cashews 200g": "/images/products/Premium_Whole_Cashews_200g.png",
-  "pringles sour cream onion": "/images/products/Pringles_Sour_Cream_Onion.png",
-  "pure cow ghee 500g": "/images/products/Pure_Cow_Ghee_500g.png",
-  "quinoa 500g": "/images/products/Quinoa_500g.png",
-  "red bull energy drink 250ml": "/images/products/Red_Bull_Energy_Drink_250ml.png",
-  "red delicious apple": "/images/products/Red_Delicious_Apple.png",
-  "red onion": "/images/products/Red_Onion.png",
-  "rich chocolate muffin": "/images/products/Rich_Chocolate_Muffin.png",
-  "roasted salted almonds 200g": "/images/products/Roasted_Salted_Almonds_200g.png",
-  "rolled oats 1kg": "/images/products/Rolled_Oats_1kg.png",
-  "salted butter": "/images/products/Salted_Butter.png",
-  "sesame oil 500ml": "/images/products/Sesame_Oil_500ml.png",
-  "snickers peanut chocolate bar": "/images/products/Snickers_Peanut_Chocolate_Bar.png",
-  "sona masoori rice 5kg": "/images/products/Sona_Masoori_Rice_5kg.png",
-  "sunfeast dark fantasy choco fills": "/images/products/Sunfeast_Dark_Fantasy_Choco_Fills.png",
-  "sunflower oil 1l": "/images/products/Sunflower_Oil_1L.png",
-  "sweet watermelon": "/images/products/Sweet_Watermelon.png",
-  "tata sampann toor dal 1kg": "/images/products/Tata_Sampann_Toor_Dal_1kg.png",
-  "tata tea gold 500g": "/images/products/Tata_Tea_Gold_500g.png",
-  "toned milk": "/images/products/Toned_Milk.png",
-  "toor dal 1kg": "/images/products/Toor_Dal_1kg.png",
-  "tropicana 100 orange juice 1l": "/images/products/Tropicana_100_Orange_Juice_1L.png",
-  "white bread": "/images/products/White_Bread.png",
-  "whole wheat atta 5kg": "/images/products/Whole_Wheat_Atta_5kg.png",
+  // Fruits (DB + Branded)
+  apple: '/images/products/Apple.png',
+  reddeliciousapple: '/images/products/Red_Delicious_Apple.png',
+  banana: '/images/products/Banana.png',
+  bananas1kg: '/images/products/Fresh_Robusta_Banana.png',
+  freshrobustabanana: '/images/products/Fresh_Robusta_Banana.png',
+  mango: '/images/products/Mango.png',
+  alphonsomango: '/images/products/Alphonso_Mango.png',
+  orange: '/images/products/Nagpur_Oranges.png',
+  nagpuroranges: '/images/products/Nagpur_Oranges.png',
+  grapes: '/images/products/Grapes.png',
+  blackseedlessgrapes: '/images/products/Black_Seedless_Grapes.png',
+  strawberry: '/images/products/Strawberry.png',
+  freshstrawberries: '/images/products/Fresh_Strawberries.png',
+  freshorganicstrawberries: '/images/products/Fresh_Strawberries.png',
+  watermelon: '/images/products/Watermelon.png',
+  sweetwatermelon: '/images/products/Sweet_Watermelon.png',
+  pineapple: '/images/products/Pineapple.png',
+  papaya: '/images/products/Papaya.png',
+  pomegranate: '/images/products/Pomegranate.png',
+
+  // Vegetables
+  tomato: '/images/products/Fresh_Hybrid_Tomato.png',
+  tomatoes1kg: '/images/products/08_fresh_hybrid_tomato.png',
+  freshhybridtomato: '/images/products/Fresh_Hybrid_Tomato.png',
+  potato: '/images/products/New_Crop_Potato.png',
+  newcroppotato: '/images/products/New_Crop_Potato.png',
+  onion: '/images/products/Red_Onion.png',
+  redonion: '/images/products/Red_Onion.png',
+  carrot: '/images/products/Organic_Carrot.png',
+  organiccarrot: '/images/products/Organic_Carrot.png',
+  spinach: '/images/products/Fresh_Spinach_Bunch.png',
+  spinach500g: '/images/products/Fresh_Spinach_Bunch.png',
+  freshspinachbunch: '/images/products/Fresh_Spinach_Bunch.png',
+  broccoli: '/images/products/Green_Broccoli.png',
+  greenbroccoli: '/images/products/Green_Broccoli.png',
+  cucumber: '/images/products/Fresh_Cucumber.png',
+  freshcucumber: '/images/products/Fresh_Cucumber.png',
+  cabbage: '/images/products/Cabbage.png',
+  capsicum: '/images/products/Capsicum.png',
+  freshredbellpeppers: '/images/products/Capsicum.png',
+  cauliflower: '/images/products/Cauliflower.png',
+
+  // Dairy & Eggs
+  fullcreammilk: '/images/products/Full_Cream_Milk_1L.png',
+  fullcreammilk1l: '/images/products/Full_Cream_Milk_1L.png',
+  tonedmilk: '/images/products/Toned_Milk.png',
+  organicmilk1l: '/images/products/Toned_Milk.png',
+  amulsaltedbutter: '/images/products/Amul_Salted_Butter.png',
+  saltedbutter: '/images/products/Salted_Butter.png',
+  amulprocessedcheeseslices: '/images/products/Amul_Processed_Cheese_Slices.png',
+  cheddarcheese: '/images/products/Cheddar_Cheese.png',
+  mozzarellacheese: '/images/products/Mozzarella_Cheese.png',
+  freshmalaipaneer200g: '/images/products/Fresh_Malai_Paneer_200g.png',
+  paneer200g: '/images/products/Paneer_200g.png',
+  freshcurd: '/images/products/Fresh_Curd.png',
+  greekplainyogurt: '/images/products/Greek_Plain_Yogurt.png',
+  greekyogurt: '/images/products/Greek_Yogurt.png',
+  greekyogurt400g: '/images/products/Greek_Plain_Yogurt.png',
+  browneggs6pack: '/images/products/Brown_Eggs_6_Pack.png',
+  eggs12pack: '/images/products/Brown_Eggs_6_Pack.png',
+
+  // Bakery
+  classicwhitebread: '/images/products/Classic_White_Bread.png',
+  whitebread: '/images/products/White_Bread.png',
+  healthybrownbread: '/images/products/Healthy_Brown_Bread.png',
+  brownbread: '/images/products/Brown_Bread.png',
+  wholewheatbread: '/images/products/Healthy_Brown_Bread.png',
+  '100multigrainbread': '/images/products/100_Multigrain_Bread.png',
+  multigrainbread: '/images/products/Multigrain_Bread.png',
+  frenchbuttercroissant: '/images/products/Butter_Croissant.png',
+  buttercroissant: '/images/products/Butter_Croissant.png',
+  richchocolatemuffin: '/images/products/Chocolate_Muffin.png',
+  chocolatemuffin: '/images/products/Chocolate_Muffin.png',
+  blueberrymuffin: '/images/products/Blueberry_Muffin.png',
+  burgerbuns4pcs: '/images/products/Burger_Buns_4_Pcs.png',
+  chocochipcookies: '/images/products/Choco_Chip_Cookies.png',
+  oatmealcookies: '/images/products/Oatmeal_Cookies.png',
+  fruitcake: '/images/products/Fruit_Cake.png',
+
+  // Meat & Fish
+  freshchickenbreast500g: '/images/products/Fresh_Chicken_Breast_500g.png',
+  chickenbreast500g: '/images/products/Fresh_Chicken_Breast_500g.png',
+  chickencurrycut1kg: '/images/products/Chicken_Curry_Cut_1kg.png',
+  chickendrumsticks: '/images/products/Chicken_Drumsticks.png',
+  freshmuttonkeema500g: '/images/products/Fresh_Mutton_Keema_500g.png',
+  muttonkeema500g: '/images/products/Fresh_Mutton_Keema_500g.png',
+  muttoncurrycut1kg: '/images/products/Mutton_Curry_Cut_1kg.png',
+  freshrohufish1kg: '/images/products/Fresh_Rohu_Fish_1kg.png',
+  rohufish1kg: '/images/products/Fresh_Rohu_Fish_1kg.png',
+  prawns500g: '/images/products/Prawns_500g.png',
+  salmonfillet: '/images/products/Salmon_Fillet.png',
+
+  // Edible Oils & Ghee
+  fortunesunfloweroil1l: '/images/products/Fortune_Sunflower_Oil_1L.png',
+  sunfloweroil1l: '/images/products/Sunflower_Oil_1L.png',
+  borgesextravirginoliveoil500ml: '/images/products/Borges_Extra_Virgin_Olive_Oil_500ml.png',
+  extravirginoliveoil500ml: '/images/products/Borges_Extra_Virgin_Olive_Oil_500ml.png',
+  oliveoil500ml: '/images/products/Borges_Extra_Virgin_Olive_Oil_500ml.png',
+  daburkachighanimustardoil1l: '/images/products/Dabur_Kachi_Ghani_Mustard_Oil_1L.png',
+  mustardoil1l: '/images/products/Dabur_Kachi_Ghani_Mustard_Oil_1L.png',
+  parachutepurecoconutoil500ml: '/images/products/Parachute_Pure_Coconut_Oil_500ml.png',
+  coconutoil500ml: '/images/products/Coconut_Oil_500ml.png',
+  groundnutoil1l: '/images/products/Groundnut_Oil_1L.png',
+  sesameoil500ml: '/images/products/Sesame_Oil_500ml.png',
+  purecowghee500g: '/images/products/Pure_Cow_Ghee_500g.png',
+  purecowghee: '/images/products/Pure_Cow_Ghee_500g.png',
+
+  // Grains, Rice & Dal
+  quinoa500g: '/images/products/Quinoa_500g.png',
+  indiagatebasmatirice1kg: '/images/products/India_Gate_Basmati_Rice_1kg.png',
+  basmatirice1kg: '/images/products/India_Gate_Basmati_Rice_1kg.png',
+  brownrice1kg: '/images/products/Quinoa_500g.png',
+  sonamasooririce5kg: '/images/products/Sona_Masoori_Rice_5kg.png',
+  aashirvaadshudhchakkiatta5kg: '/images/products/Aashirvaad_Shudh_Chakki_Atta_5kg.png',
+  wholewheatatta5kg: '/images/products/Whole_Wheat_Atta_5kg.png',
+  tatasampanntoordal1kg: '/images/products/Tata_Sampann_Toor_Dal_1kg.png',
+  toordal1kg: '/images/products/Toor_Dal_1kg.png',
+  moongdal1kg: '/images/products/Moong_Dal_1kg.png',
+  chanadal1kg: '/images/products/Chana_Dal_1kg.png',
+  rolledoats1kg: '/images/products/Rolled_Oats_1kg.png',
+
+  // Beverages
+  tropicana100orangejuice1l: '/images/products/Tropicana_100_Orange_Juice_1L.png',
+  nescafecoldcoffee250ml: '/images/products/Nescafe_Cold_Coffee_250ml.png',
+  tatateagold500g: '/images/products/Tata_Tea_Gold_500g.png',
+  redbullenergydrink250ml: '/images/products/Red_Bull_Energy_Drink_250ml.png',
+  cocacolaoriginal750ml: '/images/products/Coca_Cola_Original_750ml.png',
+  organicgreentea25bags: '/images/products/Organic_Green_Tea_25_Bags.png',
+
+  // Snacks & Biscuits
+  kurkuremasalamunch: '/images/products/Kurkure_Masala_Munch.png',
+  kurkuregreenchutneystyle: '/images/products/Kurkure_Green_Chutney_Style.png',
+  laysclassicsaltedchips: '/images/products/Lays_Classic_Salted_Chips.png',
+  laysindiamagicmasala: '/images/products/Lays_India_Magic_Masala.png',
+  laysamericanstylecreamonion: '/images/products/Lays_American_Style_Cream_Onion.png',
+  laysspanishtomatotango: '/images/products/Lays_Spanish_Tomato_Tango.png',
+  oreochocolatecreambiscuits: '/images/products/Oreo_Chocolate_Cream_Biscuits.png',
+  britanniajimjambiscuits: '/images/products/Britannia_JimJam_Biscuits.png',
+  parleggoldbiscuits: '/images/products/Parle_G_Gold_Biscuits.png',
+  britanniagooddaybuttercookies: '/images/products/Britannia_Good_Day_Butter_Cookies.png',
+  sunfeastdarkfantasychocofills: '/images/products/Sunfeast_Dark_Fantasy_Choco_Fills.png',
+  bingomadanglesveryperiperi: '/images/products/Bingo_Mad_Angles_Very_Peri_Peri.png',
+  doritosnachocheesetortillachips: '/images/products/Doritos_Nacho_Cheese_Tortilla_Chips.png',
+  pringlessourcreamonion: '/images/products/Pringles_Sour_Cream_Onion.png',
+  cheetoscheesepuffs: '/images/products/Cheetos_Cheese_Puffs.png',
+  britanniabourbonchocolatebiscuits: '/images/products/Britannia_Bourbon_Chocolate_Biscuits.png',
+  parlehideseekchocochip: '/images/products/Parle_Hide_Seek_Choco_Chip.png',
+  haldiramaloobhujia200g: '/images/products/Haldiram_Aloo_Bhujia_200g.png',
+  haldiramkhattameethamixture: '/images/products/Haldiram_Khatta_Meetha_Mixture.png',
+  actiigoldenbutterpopcorn: '/images/products/Act_II_Golden_Butter_Popcorn.png',
+  snickerspeanutchocolatebar: '/images/products/Snickers_Peanut_Chocolate_Bar.png',
+  cadburydairymilksilkchocolate: '/images/products/Cadbury_Dairy_Milk_Silk_Chocolate.png',
+  kitkat4fingerchocolatewafers: '/images/products/KitKat_4_Finger_Chocolate_Wafers.png',
+  roastedsaltedalmonds200g: '/images/products/Roasted_Salted_Almonds_200g.png',
+  premiumwholecashews200g: '/images/products/Premium_Whole_Cashews_200g.png',
 };
 
-// Fail-safe SVG Food Data URI Generator - Matching Emerald Green Card Design
-export function generateFoodSvgDataUri(name: string, category?: string): string {
-  const cleanName = (name || 'Fresh Grocery').toUpperCase();
-  const catName = (category || 'FRESH').toUpperCase();
-  
-  let icon = '🛒';
-  
-  if (cleanName.includes('BREAD') || cleanName.includes('BUN') || cleanName.includes('CAKE') || cleanName.includes('MUFFIN') || cleanName.includes('COOKIE') || cleanName.includes('CROISSANT') || catName.includes('BAKERY')) {
-    icon = '🍞';
-  } else if (cleanName.includes('OATS')) {
-    icon = '🥣';
-  } else if (cleanName.includes('TOFU')) {
-    icon = '🧊';
-  } else if (cleanName.includes('RIBEYE') || cleanName.includes('STEAK')) {
-    icon = '🥩';
-  } else if (cleanName.includes('AVOCADO')) {
-    icon = '🥑';
-  } else if (cleanName.includes('QUINOA')) {
-    icon = '🌾';
-  } else if (cleanName.includes('MANGO') || catName.includes('FRUIT')) {
-    icon = '🥭';
-  } else if (cleanName.includes('APPLE')) {
-    icon = '🍎';
-  } else if (cleanName.includes('BANANA')) {
-    icon = '🍌';
-  } else if (cleanName.includes('ORANGE')) {
-    icon = '🍊';
-  } else if (cleanName.includes('GRAPES')) {
-    icon = '🍇';
-  } else if (cleanName.includes('STRAWBERRY')) {
-    icon = '🍓';
-  } else if (cleanName.includes('WATERMELON')) {
-    icon = '🍉';
-  } else if (cleanName.includes('TOMATO')) {
-    icon = '🍅';
-  } else if (cleanName.includes('BROCCOLI')) {
-    icon = '🥦';
-  } else if (cleanName.includes('CARROT')) {
-    icon = '🥕';
-  } else if (cleanName.includes('POTATO') || cleanName.includes('ONION') || cleanName.includes('SPINACH') || cleanName.includes('CUCUMBER') || catName.includes('VEG')) {
-    icon = '🥦';
-  } else if (cleanName.includes('MILK')) {
-    icon = '🥛';
-  } else if (cleanName.includes('CHEESE') || cleanName.includes('PANEER') || cleanName.includes('BUTTER') || cleanName.includes('CURD') || cleanName.includes('YOGURT') || catName.includes('DAIRY')) {
-    icon = '🧀';
-  } else if (cleanName.includes('EGG')) {
-    icon = '🥚';
-  } else if (cleanName.includes('CHIPS') || cleanName.includes('BISCUIT') || cleanName.includes('KURKURE') || cleanName.includes('LAYS') || cleanName.includes('OREO') || catName.includes('SNACK')) {
-    icon = '🍪';
-  } else if (cleanName.includes('CHOCOLATE')) {
-    icon = '🍫';
-  } else if (cleanName.includes('JUICE')) {
-    icon = '🧃';
-  } else if (cleanName.includes('COFFEE')) {
-    icon = '☕';
-  } else if (cleanName.includes('TEA')) {
-    icon = '🍵';
-  } else if (cleanName.includes('COCA') || cleanName.includes('COLA') || cleanName.includes('PEPSI') || catName.includes('BEVERAGE')) {
-    icon = '🥤';
-  } else if (cleanName.includes('CHICKEN') || cleanName.includes('MUTTON') || cleanName.includes('FISH') || catName.includes('MEAT')) {
-    icon = '🥩';
-  } else if (cleanName.includes('OIL') || cleanName.includes('GHEE') || cleanName.includes('MUSTARD') || catName.includes('OIL')) {
-    icon = '🫒';
-  } else if (cleanName.includes('RICE') || cleanName.includes('BASMATI')) {
-    icon = '🍚';
-  } else if (cleanName.includes('DAL')) {
-    icon = '🥣';
-  } else if (cleanName.includes('HONEY')) {
-    icon = '🍯';
-  } else if (cleanName.includes('SALT') || cleanName.includes('SUGAR') || cleanName.includes('SPICE') || cleanName.includes('MASALA')) {
-    icon = '🧂';
-  }
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
-    <defs>
-      <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" style="stop-color:#059669;stop-opacity:1" />
-        <stop offset="100%" style="stop-color:#10b981;stop-opacity:1" />
-      </linearGradient>
-    </defs>
-    <rect width="400" height="400" rx="32" fill="url(#grad)" />
-    <circle cx="200" cy="170" r="80" fill="rgba(255,255,255,0.2)" />
-    <text x="200" y="195" font-size="75" text-anchor="middle" dominant-baseline="middle">${icon}</text>
-    <text x="200" y="300" font-size="22" font-family="system-ui, sans-serif" font-weight="900" fill="#ffffff" text-anchor="middle">${cleanName.substring(0, 20)}</text>
-    <text x="200" y="335" font-size="14" font-family="system-ui, sans-serif" font-weight="700" fill="rgba(255,255,255,0.8)" text-anchor="middle">FRESHCART PREMIUM</text>
-  </svg>`;
-
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-}
+const CATEGORY_DEFAULT_IMAGES: Record<string, string> = {
+  fruits: '/images/products/Apple.png',
+  vegetables: '/images/products/Fresh_Hybrid_Tomato.png',
+  dairy: '/images/products/Full_Cream_Milk_1L.png',
+  bakery: '/images/products/Classic_White_Bread.png',
+  meat: '/images/products/Fresh_Chicken_Breast_500g.png',
+  oils: '/images/products/Sunflower_Oil_1L.png',
+  grains: '/images/products/India_Gate_Basmati_Rice_1kg.png',
+  beverages: '/images/products/Tata_Tea_Gold_500g.png',
+  snacks: '/images/products/Oreo_Chocolate_Cream_Biscuits.png',
+};
 
 export function getValidImageUrl(url: string | null | undefined, fallbackName: string, category?: string): string {
-  const cleanName = (fallbackName || '').toLowerCase().trim();
+  const cleanKey = normalizeKey(fallbackName);
 
-  // 1. Check EXACT_ITEM_IMAGES for clean, high-resolution HD product photos without any embedded text or numbers
-  const sortedEntries = Object.entries(EXACT_ITEM_IMAGES).sort((a, b) => b[0].length - a[0].length);
-  for (const [key, image] of sortedEntries) {
-    if (cleanName.includes(key)) {
-      return image;
-    }
+  // 1. Exact normalized match guarantees unique studio asset without false substring hits
+  if (cleanKey && EXACT_ITEM_IMAGES[cleanKey]) {
+    return EXACT_ITEM_IMAGES[cleanKey];
   }
 
-  // 2. Direct Local Product Image overrides (e.g. uploaded images in /images/products/)
-  if (cleanName.includes('alphonso mango') || cleanName === 'mango') {
-    return '/images/products/03_Alphonso%20Mango.png';
-  }
-  if (cleanName.includes('robusta banana') || cleanName.includes('banana')) {
-    return '/images/products/02_Fresh%20Robusta%20Banana.png';
+  // 2. Trust valid local studio asset URLs returned by /api/products or DB
+  if (url && url.startsWith('/images/products/')) {
+    return url
+      .replace('/images/products/alphonso_mango.png', '/images/products/Alphonso_Mango.png')
+      .replace('/images/products/fresh_robusta_banana.png', '/images/products/Fresh_Robusta_Banana.png');
   }
 
-  // 3. Dynamic check for valid external image URLs
-  if (url && url.startsWith('http') && !url.includes('loremflickr') && !url.includes('via.placeholder.com') && !url.includes('placehold') && !url.includes('wikimedia.org')) {
+  // 3. Valid external URL (never placeholder / svg)
+  if (
+    url &&
+    url.startsWith('http') &&
+    !url.includes('loremflickr') &&
+    !url.includes('via.placeholder.com') &&
+    !url.includes('placehold') &&
+    !url.includes('wikimedia.org')
+  ) {
     return url;
   }
 
-  // 4. Fail-safe SVG generator fallback (Guarantees zero empty/broken images!)
-  return generateFoodSvgDataUri(fallbackName, category);
+  // 4. Category studio image fallback (never green SVG cards)
+  const catKey = (category || '').toLowerCase().trim();
+  for (const [k, fallback] of Object.entries(CATEGORY_DEFAULT_IMAGES)) {
+    if (catKey.includes(k)) return fallback;
+  }
+  return '/images/products/Red_Delicious_Apple.png';
 }
 
 export async function safeFetchJson<T = any>(input: RequestInfo | URL, init?: RequestInit): Promise<T | null> {

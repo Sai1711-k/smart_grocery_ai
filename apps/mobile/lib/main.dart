@@ -13,9 +13,5 @@ void main() async {
     anonKey: 'sb_publishable_cIrPIok3rCMLF6VPfiQmmg_qtjms0eK',
   );
 
-  if (kIsWeb) {
-    runApp(const WebGroceryApp());
-  } else {
-    runApp(const SmartGroceryApp());
-  }
+  runApp(const SmartGroceryApp());
 }

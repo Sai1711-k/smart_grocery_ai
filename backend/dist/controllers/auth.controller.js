@@ -12,6 +12,7 @@ const email_service_1 = require("../services/email.service");
 const sms_service_1 = require("../services/sms.service");
 const otp_1 = require("../utils/otp");
 const deviceInfo_1 = require("../utils/deviceInfo");
+const session_token_1 = require("../utils/session-token");
 const LOCAL_USERS_FILE = path_1.default.join(process.cwd(), '.local-users.json');
 function loadLocalUsers() {
     const map = new Map();
@@ -192,7 +193,7 @@ class AuthController {
             pendingSignupStore.delete(email);
             return res.status(201).json({
                 message: 'Account created successfully',
-                session: { access_token: 'auth-token-' + Date.now() },
+                session: { access_token: (0, session_token_1.issueSessionToken)({ id: userId, email, full_name: pendingUser.full_name, role }) },
                 user: { id: userId, email, full_name: pendingUser.full_name, user_metadata: { full_name: pendingUser.full_name, role } },
             });
         }
@@ -244,7 +245,7 @@ class AuthController {
                     }
                     return res.status(200).json({
                         message: 'Login successful',
-                        session: { access_token: 'auth-token-' + Date.now() },
+                        session: { access_token: (0, session_token_1.issueSessionToken)({ id: localUser.id, email: localUser.email, full_name: localUser.full_name, role: localUser.role }) },
                         user: {
                             id: localUser.id,
                             email: localUser.email,
@@ -277,7 +278,7 @@ class AuthController {
                 return res.status(400).json({ error: 'Invalid verification code' });
             }
             const pending = pendingLoginStore.get(email) || {
-                session: { access_token: 'auth-token-' + Date.now() },
+                session: { access_token: (0, session_token_1.issueSessionToken)({ id: 'user-' + Date.now(), email, role: email === 'sai17042004@gmail.com' ? 'admin' : 'user' }) },
                 user: { id: 'user-' + Date.now(), email, user_metadata: { role: email === 'sai17042004@gmail.com' ? 'admin' : 'user' } },
                 fingerprint: 'device',
                 expires: Date.now() + OTP_TTL_MS
@@ -440,7 +441,7 @@ class AuthController {
                 return res.status(200).json({
                     success: true,
                     message: 'Admin login successful',
-                    session: { access_token: 'admin-token-' + Date.now() },
+                    session: { access_token: (0, session_token_1.issueSessionToken)({ id: 'admin-id', email, full_name: 'Admin', role: 'admin' }) },
                     user: { id: 'admin-id', email, user_metadata: { role: 'admin' } },
                     requiresVerification: false
                 });
@@ -487,7 +488,7 @@ class AuthController {
             otpStore.delete(`admin_${email}`);
             return res.status(200).json({
                 message: 'Admin verified successfully',
-                session: { access_token: 'admin-token-' + Date.now() },
+                session: { access_token: (0, session_token_1.issueSessionToken)({ id: 'admin-id', email, full_name: 'Admin', role: 'admin' }) },
                 user: { id: 'admin-id', email, user_metadata: { role: 'admin' } },
                 requiresVerification: false
             });
@@ -551,7 +552,7 @@ class AuthController {
             const mockEmail = `${phone}@smartgrocery.app`;
             return res.status(200).json({
                 message: 'Mobile verification successful',
-                session: { access_token: 'mob-token-' + Date.now(), refresh_token: 'mob-refresh-' + Date.now() },
+                session: { access_token: (0, session_token_1.issueSessionToken)({ id: userId, email: mockEmail, full_name: `Customer (+91 ${phone})`, role: 'customer', phone: `+91${phone}` }), refresh_token: 'mob-refresh-' + Date.now() },
                 user: {
                     id: userId,
                     email: mockEmail,

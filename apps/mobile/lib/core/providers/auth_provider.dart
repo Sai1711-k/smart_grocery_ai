@@ -38,7 +38,8 @@ class AuthProvider extends ChangeNotifier {
 
   // ─── Signup ────────────────────────────────────────────────────────────
 
-  Future<bool> signupRequestOtp({
+  /// Returns 'otp_required' if OTP was sent, 'logged_in' if instantly authenticated.
+  Future<String> signupRequestOtp({
     required String email,
     required String password,
     required String fullName,
@@ -52,10 +53,16 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(false);
     if (result.success) {
       _clearError();
-      return true;
+      if (result.data is AuthSession) {
+        _session = result.data;
+        _status = AuthStatus.authenticated;
+        notifyListeners();
+        return 'logged_in';
+      }
+      return 'otp_required';
     }
     _setError(result.error ?? 'Failed to send verification code');
-    return false;
+    return 'error';
   }
 
   Future<bool> signupVerifyOtp({

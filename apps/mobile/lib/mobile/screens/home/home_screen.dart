@@ -9,9 +9,9 @@ import 'package:smart_grocery_ai/core/providers/auth_provider.dart';
 import 'package:smart_grocery_ai/core/providers/cart_provider.dart';
 import 'package:smart_grocery_ai/core/providers/product_provider.dart';
 import 'package:smart_grocery_ai/core/providers/preferences_provider.dart';
+import 'package:smart_grocery_ai/core/providers/notification_provider.dart';
 import 'package:smart_grocery_ai/mobile/widgets/app_bottom_nav.dart';
 import 'package:smart_grocery_ai/mobile/widgets/product_card.dart';
-import 'package:smart_grocery_ai/mobile/screens/products/product_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -50,12 +50,15 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _tab == NavTab.home
-          ? const _HomeFeed()
-          : const _CategoriesTab(),
+      body: _tab == NavTab.home ? const _HomeFeed() : const _CategoriesTab(),
       bottomNavigationBar: AppBottomNav(
         current: _tab,
         onTap: _onNav,
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.push(AppRoutes.chat),
+        backgroundColor: AppTheme.primary,
+        child: const Icon(Icons.chat_bubble, color: Colors.white),
       ),
     );
   }
@@ -77,23 +80,24 @@ class _HomeFeedState extends State<_HomeFeed> {
   int _heroBannerIndex = 0;
   final _pageCtrl = PageController();
 
+  // Consistent minimal emerald-surface banner theme across all slides
   static const _banners = [
     _Banner(
-      gradient: [Color(0xFF059669), Color(0xFF047857)],
+      gradient: [Color(0xFFFFFFFF), Color(0xFFF0FDF4)],
       badge: '⚡ Flash Deal',
       title: 'Up to 40% Off',
       subtitle: 'Vegetables & Fruits today',
       emoji: '🥦',
     ),
     _Banner(
-      gradient: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+      gradient: [Color(0xFFFFFFFF), Color(0xFFF0FDF4)],
       badge: '🤖 AI Powered',
       title: 'Smart Diet Bundle',
       subtitle: 'Personalised for your goals',
       emoji: '✨',
     ),
     _Banner(
-      gradient: [Color(0xFFEA580C), Color(0xFFD97706)],
+      gradient: [Color(0xFFFFFFFF), Color(0xFFF0FDF4)],
       badge: '🎁 New Arrivals',
       title: 'Fresh Stock Daily',
       subtitle: 'Delivered in 10 minutes',
@@ -113,8 +117,7 @@ class _HomeFeedState extends State<_HomeFeed> {
       if (!mounted) return;
       final next = (_heroBannerIndex + 1) % _banners.length;
       _pageCtrl.animateToPage(next,
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeInOut);
+          duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
     }
   }
 
@@ -133,24 +136,16 @@ class _HomeFeedState extends State<_HomeFeed> {
 
     return CustomScrollView(
       slivers: [
-        // ── App Bar ──
+        // ── App Bar (Consistent Minimal Emerald Header) ──
         SliverAppBar(
           pinned: true,
           expandedHeight: 130,
-          backgroundColor: const Color(0xFF4F46E5),
+          backgroundColor: AppTheme.primary,
           automaticallyImplyLeading: false,
           flexibleSpace: FlexibleSpaceBar(
             background: Container(
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFF4F46E5), // Indigo
-                    Color(0xFF7C3AED), // Purple
-                    Color(0xFFEC4899), // Pink
-                  ],
-                ),
+                color: AppTheme.primary,
               ),
               child: SafeArea(
                 child: Padding(
@@ -184,7 +179,8 @@ class _HomeFeedState extends State<_HomeFeed> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    const Icon(Icons.keyboard_arrow_down, size: 14, color: Colors.white70),
+                                    const Icon(Icons.keyboard_arrow_down,
+                                        size: 14, color: Colors.white70),
                                   ]),
                                 ),
                                 const SizedBox(height: 4),
@@ -199,42 +195,82 @@ class _HomeFeedState extends State<_HomeFeed> {
                               ],
                             ),
                           ),
-                          // Cart icon with badge
-                          Consumer<CartProvider>(
-                            builder: (_, cart, __) => Stack(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(
-                                      Icons.shopping_bag_outlined,
-                                      color: Colors.white,
-                                      size: 26),
-                                  onPressed: () =>
-                                      context.push(AppRoutes.cart),
-                                ),
-                                if (cart.cartCount > 0)
-                                  Positioned(
-                                    right: 6,
-                                    top: 6,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(3),
-                                      constraints: const BoxConstraints(
-                                          minWidth: 16, minHeight: 16),
-                                      decoration: const BoxDecoration(
-                                        color: Colors.red,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Text(
-                                        '${cart.cartCount}',
-                                        style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w900),
-                                        textAlign: TextAlign.center,
-                                      ),
+                          // Notifications and Cart
+                          Row(
+                            children: [
+                              Consumer<NotificationProvider>(
+                                builder: (_, notifs, __) => Stack(
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(
+                                          Icons.notifications_none_outlined,
+                                          color: Colors.white,
+                                          size: 26),
+                                      onPressed: () =>
+                                          context.push(AppRoutes.notifications),
                                     ),
-                                  ),
-                              ],
-                            ),
+                                    if (notifs.unreadCount > 0)
+                                      Positioned(
+                                        right: 8,
+                                        top: 8,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(3),
+                                          constraints: const BoxConstraints(
+                                              minWidth: 16, minHeight: 16),
+                                          decoration: const BoxDecoration(
+                                            color: Colors.red,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Text(
+                                            '${notifs.unreadCount}',
+                                            style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w900),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Consumer<CartProvider>(
+                                builder: (_, cart, __) => Stack(
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(
+                                          Icons.shopping_bag_outlined,
+                                          color: Colors.white,
+                                          size: 26),
+                                      onPressed: () =>
+                                          context.push(AppRoutes.cart),
+                                    ),
+                                    if (cart.cartCount > 0)
+                                      Positioned(
+                                        right: 6,
+                                        top: 6,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(3),
+                                          constraints: const BoxConstraints(
+                                              minWidth: 16, minHeight: 16),
+                                          decoration: const BoxDecoration(
+                                            color: Colors.red,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Text(
+                                            '${cart.cartCount}',
+                                            style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w900),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -247,12 +283,11 @@ class _HomeFeedState extends State<_HomeFeed> {
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(52),
             child: Container(
-              color: const Color(0xFFEC4899), // Pink to match gradient end
+              color: AppTheme.primary,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
               child: _SearchBar(
                 controller: _searchCtrl,
-                onChanged: (q) =>
-                    context.read<ProductProvider>().setSearch(q),
+                onChanged: (q) => context.read<ProductProvider>().setSearch(q),
               ),
             ),
           ),
@@ -269,8 +304,7 @@ class _HomeFeedState extends State<_HomeFeed> {
                   height: 140,
                   child: PageView.builder(
                     controller: _pageCtrl,
-                    onPageChanged: (i) =>
-                        setState(() => _heroBannerIndex = i),
+                    onPageChanged: (i) => setState(() => _heroBannerIndex = i),
                     itemCount: _banners.length,
                     itemBuilder: (_, i) => _HeroBannerCard(
                       banner: _banners[i],
@@ -307,48 +341,50 @@ class _HomeFeedState extends State<_HomeFeed> {
 
               // ── Static Offer Banner ──
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7), // Amber light background
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.3)),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFD1FAE5)),
                   ),
                   child: Row(
                     children: [
-                      const Text('🎉', style: TextStyle(fontSize: 24)),
+                      const Text('🛒', style: TextStyle(fontSize: 22)),
                       const SizedBox(width: 12),
-                      Expanded(
+                      const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             Text(
-                              'Special Offer!',
+                              'Daily Fresh Savings',
                               style: TextStyle(
-                                  color: Color(0xFF92400E),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w900),
+                                  color: AppTheme.textPrimary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800),
                             ),
                             Text(
-                              'Get 50% off your first grocery order.',
+                              'Save up to 50% on first grocery order.',
                               style: TextStyle(
-                                  color: Color(0xFF92400E),
-                                  fontSize: 12),
+                                  color: AppTheme.textSecondary, fontSize: 12),
                             ),
                           ],
                         ),
                       ),
                       ElevatedButton(
-                        onPressed: () {},
+                        onPressed: () => context.read<ProductProvider>().selectCategory(null),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF59E0B),
+                          backgroundColor: AppTheme.primary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           minimumSize: const Size(0, 32),
                         ),
-                        child: const Text('Claim', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        child: const Text('Claim',
+                            style: TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -381,9 +417,7 @@ class _HomeFeedState extends State<_HomeFeed> {
                         products.searchQuery.isNotEmpty)
                       TextButton(
                         onPressed: () {
-                          context
-                              .read<ProductProvider>()
-                              .clearFilters();
+                          context.read<ProductProvider>().clearFilters();
                           _searchCtrl.clear();
                         },
                         child: const Text('Clear'),
@@ -437,9 +471,7 @@ class _CategoriesTab extends StatelessWidget {
           final color = _parseHex(cat.colorHex);
           return GestureDetector(
             onTap: () {
-              context
-                  .read<ProductProvider>()
-                  .selectCategory(cat.id);
+              context.read<ProductProvider>().selectCategory(cat.id);
               // Switch to home tab to show filtered products
               // by notifying the parent shell
             },
@@ -447,8 +479,7 @@ class _CategoriesTab extends StatelessWidget {
               decoration: BoxDecoration(
                 color: color.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(20),
-                border:
-                    Border.all(color: color.withOpacity(0.3)),
+                border: Border.all(color: color.withOpacity(0.3)),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -467,8 +498,8 @@ class _CategoriesTab extends StatelessWidget {
                       ],
                     ),
                     child: Center(
-                      child: Text(cat.emoji,
-                          style: const TextStyle(fontSize: 26)),
+                      child:
+                          Text(cat.emoji, style: const TextStyle(fontSize: 26)),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -531,8 +562,7 @@ class _SearchBar extends StatelessWidget {
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
-          contentPadding:
-              EdgeInsets.symmetric(horizontal: 0, vertical: 11),
+          contentPadding: EdgeInsets.symmetric(horizontal: 0, vertical: 11),
           isDense: true,
         ),
       ),
@@ -543,8 +573,7 @@ class _SearchBar extends StatelessWidget {
 class _CategoryChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final selected =
-        context.watch<ProductProvider>().selectedCategory;
+    final selected = context.watch<ProductProvider>().selectedCategory;
 
     return SizedBox(
       height: 38,
@@ -563,17 +592,13 @@ class _CategoryChips extends StatelessWidget {
                   .selectCategory(isSelected ? null : cat.id),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 7),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppTheme.primary
-                      : AppTheme.surface,
+                  color: isSelected ? AppTheme.primary : AppTheme.surface,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: isSelected
-                        ? AppTheme.primary
-                        : AppTheme.border,
+                    color: isSelected ? AppTheme.primary : AppTheme.border,
                   ),
                   boxShadow: isSelected
                       ? [
@@ -589,9 +614,7 @@ class _CategoryChips extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: isSelected
-                        ? Colors.white
-                        : AppTheme.textPrimary,
+                    color: isSelected ? Colors.white : AppTheme.textPrimary,
                   ),
                 ),
               ),
@@ -625,8 +648,8 @@ class _ProductGrid extends StatelessWidget {
           final p = products[i];
           return ProductCard(
             product: p,
-            cartQty: context.watch<CartProvider>().quantityOf(
-                p.id, p.providerId),
+            cartQty:
+                context.watch<CartProvider>().quantityOf(p.id, p.providerId),
             onTap: () => context.push(
               '/product/${p.id}',
               extra: p,
@@ -647,7 +670,6 @@ class _ProductGrid extends StatelessWidget {
     );
   }
 }
-
 
 class _LoadingGrid extends StatelessWidget {
   @override
@@ -703,8 +725,7 @@ class _EmptyState extends StatelessWidget {
           const SizedBox(height: 16),
           const Text(
             'No products found',
-            style: TextStyle(
-                fontSize: 18, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(
@@ -713,8 +734,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           TextButton(
-            onPressed: () =>
-                context.read<ProductProvider>().clearFilters(),
+            onPressed: () => context.read<ProductProvider>().clearFilters(),
             child: const Text('Clear filters'),
           ),
         ],
@@ -760,6 +780,14 @@ class _HeroBannerCard extends StatelessWidget {
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFD1FAE5)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         padding: const EdgeInsets.all(20),
         child: Row(
@@ -770,35 +798,45 @@ class _HeroBannerCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.25),
+                      color: const Color(0xFFECFDF5),
                       borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFA7F3D0)),
                     ),
                     child: Text(banner.badge,
                         style: const TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.primaryHover,
                             fontSize: 10,
                             fontWeight: FontWeight.w700)),
                   ),
                   const SizedBox(height: 8),
                   Text(banner.title,
                       style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
+                          color: AppTheme.textPrimary,
+                          fontSize: 19,
                           fontWeight: FontWeight.w900)),
                   const SizedBox(height: 4),
                   Text(banner.subtitle,
-                      style: TextStyle(
-                          color: Colors.white.withOpacity(0.85),
+                      style: const TextStyle(
+                          color: AppTheme.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w500)),
                 ],
               ),
             ),
-            Text(banner.emoji,
-                style: const TextStyle(fontSize: 52)),
+            Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Center(
+                child: Text(banner.emoji, style: const TextStyle(fontSize: 38)),
+              ),
+            ),
           ],
         ),
       ),

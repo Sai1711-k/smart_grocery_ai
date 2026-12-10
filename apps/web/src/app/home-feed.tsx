@@ -191,33 +191,30 @@ export function HomeFeedPrototype({ onOpenAlerts, initialCategory = null }: { on
     return null;
   };
 
-  // Hero Banner slides
+  // Hero Banner slides — consistent minimal theme so only slide content transitions cleanly
   const heroSlides = [
     {
-      bg: 'from-emerald-600 to-teal-700',
-      icon: <Zap size={28} className="text-yellow-300" />,
+      icon: <Zap size={24} className="text-emerald-600" />,
       badge: '⚡ Flash Deal',
       title: 'Up to 40% Off',
-      subtitle: 'On fresh vegetables today',
-      cta: 'Shop Now',
+      subtitle: 'Fresh farm vegetables picked today',
+      cta: 'Shop Vegetables',
       emoji: '🥦',
     },
     {
-      bg: 'from-violet-600 to-purple-700',
-      icon: <Gift size={28} className="text-pink-300" />,
-      badge: '🎁 Special Offer',
-      title: 'Free Delivery',
-      subtitle: 'On all orders above ₹200',
-      cta: 'Order Now',
-      emoji: '🚀',
+      icon: <Gift size={24} className="text-emerald-600" />,
+      badge: '🎁 Member Perk',
+      title: 'Free Express Delivery',
+      subtitle: 'Zero delivery fee on orders above ₹200',
+      cta: 'Browse Deals',
+      emoji: '🛒',
     },
     {
-      bg: 'from-sky-600 to-blue-700',
-      icon: <Tag size={28} className="text-cyan-300" />,
-      badge: '🏷️ New Items',
-      title: 'Fresh Arrivals',
-      subtitle: 'Organic & seasonal produce',
-      cta: 'Explore',
+      icon: <Tag size={24} className="text-emerald-600" />,
+      badge: '🏷️ Fresh Arrivals',
+      title: 'Organic & Seasonal Picks',
+      subtitle: 'Handpicked fruits, dairy & daily staples',
+      cta: 'Explore Fruits',
       emoji: '🍎',
     },
   ];
@@ -270,7 +267,7 @@ export function HomeFeedPrototype({ onOpenAlerts, initialCategory = null }: { on
         </div>
       </div>
 
-      {/* ── Hero Promotional Banner ── */}
+      {/* ── Hero Promotional Banner (Consistent Minimal Theme) ── */}
       <div className="px-6 lg:px-12 pt-5">
         <div className="max-w-7xl mx-auto">
           <div
@@ -279,14 +276,15 @@ export function HomeFeedPrototype({ onOpenAlerts, initialCategory = null }: { on
               setSelectedCategory(targetCat);
               document.getElementById('product-feed')?.scrollIntoView({ behavior: 'smooth' });
             }}
-            className={`relative bg-gradient-to-r ${heroSlides[heroIndex].bg} rounded-3xl p-5 text-white overflow-hidden shadow-lg transition-all duration-500 hover:scale-[1.01] active:scale-[0.99] cursor-pointer`}
+            className="relative bg-white rounded-3xl p-5 md:p-6 text-neutral-900 overflow-hidden border border-emerald-200/70 shadow-xs transition-colors duration-300 hover:border-emerald-300 cursor-pointer"
           >
-            <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-white/5 blur-2xl" />
-            <div className="flex items-center justify-between relative z-10">
+            <div key={heroIndex} className="flex items-center justify-between relative z-10 transition-opacity duration-300">
               <div className="flex-1">
-                <span className="text-[10px] font-black uppercase tracking-widest bg-white/20 px-2.5 py-1 rounded-full">{heroSlides[heroIndex].badge}</span>
-                <h2 className="text-2xl font-black mt-2 leading-tight">{heroSlides[heroIndex].title}</h2>
-                <p className="text-white/80 text-xs mt-1 font-medium">{heroSlides[heroIndex].subtitle}</p>
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest bg-emerald-50 text-emerald-700 border border-emerald-200/70 px-3 py-1 rounded-full">
+                  {heroSlides[heroIndex].badge}
+                </span>
+                <h2 className="text-xl md:text-2xl font-black mt-2.5 leading-tight text-neutral-900">{heroSlides[heroIndex].title}</h2>
+                <p className="text-neutral-500 text-xs md:text-sm mt-1 font-medium">{heroSlides[heroIndex].subtitle}</p>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -294,18 +292,20 @@ export function HomeFeedPrototype({ onOpenAlerts, initialCategory = null }: { on
                     setSelectedCategory(targetCat);
                     document.getElementById('product-feed')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="mt-3 flex items-center gap-1.5 text-xs font-black bg-white/20 hover:bg-white/30 px-4 py-2 rounded-xl transition-all active:scale-95 shadow-sm"
+                  className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl transition-all active:scale-95 shadow-xs"
                 >
                   {heroSlides[heroIndex].cta} <ChevronRight size={14} />
                 </button>
               </div>
-              <div className="text-6xl ml-4 select-none">{heroSlides[heroIndex].emoji}</div>
+              <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-center text-5xl ml-4 select-none shrink-0">
+                {heroSlides[heroIndex].emoji}
+              </div>
             </div>
             {/* Dots */}
             <div className="flex gap-1.5 mt-4 relative z-10" onClick={e => e.stopPropagation()}>
               {heroSlides.map((_, i) => (
-                <button key={i} onClick={() => setHeroIndex(i)}
-                  className={`h-1.5 rounded-full transition-all ${i === heroIndex ? 'bg-white w-5' : 'bg-white/40 w-1.5'}`} />
+                <button key={i} onClick={() => setHeroIndex(i)} aria-label={`Slide ${i + 1}`}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${i === heroIndex ? 'bg-emerald-600 w-5' : 'bg-emerald-200 w-1.5'}`} />
               ))}
             </div>
           </div>
@@ -386,8 +386,8 @@ export function HomeFeedPrototype({ onOpenAlerts, initialCategory = null }: { on
                     </div>
                   )}
 
-                  {/* Image container - Studio E-Commerce Product Card */}
-                  <div className={`w-full aspect-square bg-neutral-50/70 rounded-2xl flex items-center justify-center mb-3 relative overflow-hidden p-3 border border-neutral-100 shadow-2xs group-hover:border-primary/20 transition-all ${isOutOfStock ? 'grayscale opacity-60' : ''}`}>
+                  {/* Image container - Full Frame High Clarity Card */}
+                  <div className={`w-full aspect-square bg-white rounded-2xl flex items-center justify-center mb-3 relative overflow-hidden p-0.5 border border-neutral-100/80 shadow-2xs ${isOutOfStock ? 'grayscale opacity-60' : ''}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={getValidImageUrl(product.image_url, product.name, product.category)}
@@ -396,7 +396,7 @@ export function HomeFeedPrototype({ onOpenAlerts, initialCategory = null }: { on
                       onError={(e) => {
                         const target = e.currentTarget;
                         target.onerror = null;
-                        target.src = 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&auto=format&fit=crop';
+                        target.src = '/images/products/Red_Delicious_Apple.png';
                       }}
                       className="object-contain max-w-full max-h-full transition-transform duration-300 group-hover:scale-105"
                     />

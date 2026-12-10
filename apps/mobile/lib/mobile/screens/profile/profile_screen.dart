@@ -314,6 +314,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     title: 'Order History',
                     subtitle: 'View all past orders',
                     onTap: () => context.push(AppRoutes.orders),
+                  ),
+                  _SettingsItem(
+                    icon: Icons.local_shipping_outlined,
+                    iconColor: AppTheme.primary,
+                    title: 'Delivery Partner Portal',
+                    subtitle: 'Accept, pack & deliver orders live',
+                    onTap: () => context.push(AppRoutes.deliveryPartner),
                     isLast: true,
                   ),
                 ],
@@ -349,12 +356,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         context.push(AppRoutes.settingsNotifications),
                   ),
                   _SettingsItem(
-                    icon: Icons.settings_outlined,
+                    icon: Icons.dark_mode_outlined,
                     iconColor: AppTheme.textSecondary,
-                    title: 'App Settings',
-                    subtitle: 'Dark mode, language',
-                    onTap: () =>
-                        context.push(AppRoutes.settingsApp),
+                    title: 'Dark Mode',
+                    subtitle: 'Toggle theme',
+                    trailing: Consumer<PreferencesProvider>(
+                      builder: (context, prefs, _) => Switch(
+                        value: prefs.darkMode,
+                        onChanged: (val) => prefs.setDarkMode(val),
+                        activeColor: AppTheme.primary,
+                      ),
+                    ),
+                    onTap: () {
+                      final prefs = context.read<PreferencesProvider>();
+                      prefs.setDarkMode(!prefs.darkMode);
+                    },
                   ),
                   _SettingsItem(
                     icon: Icons.help_outline,
@@ -548,6 +564,7 @@ class _SettingsItem extends StatelessWidget {
   final String? subtitle;
   final VoidCallback onTap;
   final bool isLast;
+  final Widget? trailing;
 
   const _SettingsItem({
     required this.icon,
@@ -556,6 +573,7 @@ class _SettingsItem extends StatelessWidget {
     this.subtitle,
     required this.onTap,
     this.isLast = false,
+    this.trailing,
   });
 
   @override
@@ -582,7 +600,7 @@ class _SettingsItem extends StatelessWidget {
                       fontSize: 12,
                       color: AppTheme.textSecondary))
               : null,
-          trailing: const Icon(Icons.chevron_right,
+          trailing: trailing ?? const Icon(Icons.chevron_right,
               color: AppTheme.textSecondary, size: 20),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 2),

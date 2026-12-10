@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:smart_grocery_ai/core/models/product.dart';
 import 'package:smart_grocery_ai/core/services/product_service.dart';
 
@@ -22,7 +22,7 @@ class ProductProvider extends ChangeNotifier {
 
   /// Products after applying category filter + search
   List<Product> get filteredProducts {
-    List<Product> result = _allProducts;
+    List<Product> result = List.from(_allProducts);
 
     if (_selectedCategory != null && _selectedCategory!.isNotEmpty) {
       result = _service.filterByCategory(result, _selectedCategory!);
@@ -30,6 +30,17 @@ class ProductProvider extends ChangeNotifier {
 
     if (_searchQuery.isNotEmpty) {
       result = _service.search(result, _searchQuery);
+    }
+
+    // Sort by category order (Vegetables and Fruits first) if no active search or filter
+    if ((_selectedCategory == null || _selectedCategory!.isEmpty) && _searchQuery.isEmpty) {
+      final categoryOrder = { for (int i = 0; i < Category.all.length; i++) Category.all[i].id: i };
+      result.sort((a, b) {
+        final aOrder = categoryOrder[a.category] ?? 999;
+        final bOrder = categoryOrder[b.category] ?? 999;
+        if (aOrder != bOrder) return aOrder.compareTo(bOrder);
+        return a.name.compareTo(b.name);
+      });
     }
 
     return result;

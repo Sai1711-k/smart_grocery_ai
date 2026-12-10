@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:smart_grocery_ai/core/models/product.dart';
 import 'package:smart_grocery_ai/core/services/api_service.dart';
 import 'package:smart_grocery_ai/core/providers/cart_provider.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:smart_grocery_ai/core/l10n/app_localizations.dart';
 
 class HomeFeedScreen extends StatefulWidget {
   final VoidCallback onOpenPlanner;
@@ -161,17 +161,14 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFFDB2777)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: const Color(0xFFD1FAE5)),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF4F46E5).withOpacity(0.3),
-                            blurRadius: 16,
-                            offset: const Offset(0, 8),
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
@@ -184,17 +181,18 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.2),
+                                    color: const Color(0xFFECFDF5),
                                     borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: const Color(0xFFA7F3D0)),
                                   ),
                                   child: const Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.auto_awesome, color: Colors.amber, size: 14),
+                                      Icon(Icons.auto_awesome, color: Color(0xFF059669), size: 14),
                                       SizedBox(width: 4),
                                       Text(
                                         'AI DIET PLANNER',
-                                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+                                        style: TextStyle(color: Color(0xFF047857), fontSize: 10, fontWeight: FontWeight.w900),
                                       ),
                                     ],
                                   ),
@@ -203,7 +201,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                 Text(
                                   'Personalized Grocery Bundles',
                                   style: GoogleFonts.inter(
-                                    color: Colors.white,
+                                    color: const Color(0xFF0F172A),
                                     fontSize: 18,
                                     fontWeight: FontWeight.w900,
                                     height: 1.2,
@@ -212,7 +210,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                                 const SizedBox(height: 6),
                                 const Text(
                                   '5 Goals • 4 Allocated Meals • 1-Click Add',
-                                  style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
+                                  style: TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w500),
                                 ),
                               ],
                             ),
@@ -220,10 +218,10 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: const Color(0xFF059669),
                               borderRadius: BorderRadius.circular(16),
                             ),
-                            child: const Icon(Icons.arrow_forward_rounded, color: Color(0xFF4F46E5), size: 24),
+                            child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 24),
                           ),
                         ],
                       ),

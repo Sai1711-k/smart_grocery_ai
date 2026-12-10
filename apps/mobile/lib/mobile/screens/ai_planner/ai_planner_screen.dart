@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 import 'package:smart_grocery_ai/mobile/app/theme.dart';
 import 'package:smart_grocery_ai/core/models/diet_item.dart';
 import 'package:smart_grocery_ai/core/providers/cart_provider.dart';
+import 'package:smart_grocery_ai/core/providers/product_provider.dart';
 import 'package:smart_grocery_ai/core/providers/preferences_provider.dart';
+import 'package:smart_grocery_ai/core/services/ai_service.dart';
 import 'package:smart_grocery_ai/core/utils/constants.dart';
 
 class AiPlannerScreen extends StatefulWidget {
@@ -37,28 +39,79 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
     _rebuildBundle();
   }
 
-  void _rebuildBundle() {
-    final familySize =
-        context.read<PreferencesProvider>().preferences.familySize;
-    final scaleFactor = familySize > 4 ? familySize * 0.8 : familySize.toDouble();
+  bool _generatingAI = false;
 
-    final filtered = AiCatalog.all.where((item) {
+  Future<void> _rebuildBundle() async {
+    final familySize = context.read<PreferencesProvider>().preferences.familySize;
+    final products = context.read<ProductProvider>().allProducts;
+    
+    setState(() {
+      _generatingAI = true;
+      _added = false;
+    });
+    
+    // Fallback filter logic if AI fails or mock data
+    final fallbackFiltered = AiCatalog.all.where((item) {
       bool goalMatch = _activeGoalId == 'balanced' || 
                        item.dietTags.contains(_activeGoalId) ||
                        item.dietTags.contains('balanced');
       bool catMatch = _activeCategory == 'All' || item.category == _activeCategory;
       return goalMatch && catMatch;
     }).map((item) {
+      final scaleFactor = familySize > 4 ? familySize * 0.8 : familySize.toDouble();
       return item.copyWith(
-        recommendedQty:
-            (item.baseQty * scaleFactor).ceil().clamp(1, 99),
+        recommendedQty: (item.baseQty * scaleFactor).ceil().clamp(1, 99),
       );
     }).toList();
 
-    setState(() {
-      _bundle = filtered;
-      _added = false;
-    });
+    try {
+      final aiResult = await AiService.instance.generateDietPlan(products, _currentGoal.label, familySize);
+      
+      if (aiResult.isNotEmpty) {
+        // Map AI result to DietItems
+        List<DietItem> newBundle = [];
+        for (var data in aiResult) {
+          final pId = data['id'].toString();
+          final qty = int.tryParse(data['qty'].toString()) ?? 1;
+          
+          final prod = products.where((p) => p.id == pId).firstOrNull;
+          if (prod != null) {
+            newBundle.add(DietItem(
+              id: prod.id,
+              name: prod.name,
+              price: prod.price,
+              category: prod.category,
+              dietTags: prod.dietGoals,
+              baseQty: 1,
+              recommendedQty: qty,
+              cals: prod.calories.toDouble(),
+              proteinG: prod.proteinG,
+              carbsG: prod.carbsG,
+              fatsG: prod.fatsG,
+              emoji: '✨',
+              imageUrl: prod.imageUrl,
+            ));
+          }
+        }
+        
+        if (newBundle.isNotEmpty) {
+          if (mounted) setState(() {
+            _bundle = newBundle;
+            _generatingAI = false;
+          });
+          return;
+        }
+      }
+    } catch (e) {
+      debugPrint('AI Diet Plan Failed: $e');
+    }
+
+    if (mounted) {
+      setState(() {
+        _bundle = fallbackFiltered;
+        _generatingAI = false;
+      });
+    }
   }
 
   void _setGoal(String id) {
@@ -399,23 +452,31 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
                 ),
                 const SizedBox(height: 10),
 
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics:
-                      const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 16),
-                  itemCount: _bundle.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(height: 10),
-                  itemBuilder: (_, i) => _BundleItemTile(
-                    item: _bundle[i],
-                    onIncrease: () =>
-                        _changeQty(_bundle[i].id, 1),
-                    onDecrease: () =>
-                        _changeQty(_bundle[i].id, -1),
+                if (_generatingAI)
+                  const Padding(
+                    padding: EdgeInsets.all(40),
+                    child: Center(
+                      child: CircularProgressIndicator(color: Color(0xFF4F46E5)),
+                    ),
+                  )
+                else
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics:
+                        const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16),
+                    itemCount: _bundle.length,
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(height: 10),
+                    itemBuilder: (_, i) => _BundleItemTile(
+                      item: _bundle[i],
+                      onIncrease: () =>
+                          _changeQty(_bundle[i].id, 1),
+                      onDecrease: () =>
+                          _changeQty(_bundle[i].id, -1),
+                    ),
                   ),
-                ),
 
                 const SizedBox(height: 100),
               ],

@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:smart_grocery_ai/core/providers/auth_provider.dart';
 import 'package:smart_grocery_ai/core/providers/cart_provider.dart';
 import 'package:smart_grocery_ai/core/providers/product_provider.dart';
+import 'package:smart_grocery_ai/core/providers/order_provider.dart';
 import 'package:smart_grocery_ai/core/providers/preferences_provider.dart';
+import 'package:smart_grocery_ai/core/providers/notification_provider.dart';
 import 'theme.dart';
 import 'routes.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -21,6 +23,8 @@ class SmartGroceryApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => ProductProvider()),
+        ChangeNotifierProvider(create: (_) => OrderProvider()),
+        ChangeNotifierProvider(create: (_) => NotificationProvider()),
       ],
       child: const _AppInit(),
     );
@@ -101,7 +105,15 @@ class _AppViewState extends State<_AppView> {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: prefs.darkMode ? ThemeMode.dark : ThemeMode.light,
-      locale: prefs.language == 'Telugu' ? const Locale('te') : const Locale('en'),
+      locale: () {
+        switch (prefs.language) {
+          case 'Telugu': return const Locale('te');
+          case 'Hindi': return const Locale('hi');
+          case 'Malayalam': return const Locale('ml');
+          case 'Tamil': return const Locale('ta');
+          default: return const Locale('en');
+        }
+      }(),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -111,6 +123,9 @@ class _AppViewState extends State<_AppView> {
       supportedLocales: const [
         Locale('en', ''),
         Locale('te', ''),
+        Locale('hi', ''),
+        Locale('ml', ''),
+        Locale('ta', ''),
       ],
       routerConfig: _router,
     );

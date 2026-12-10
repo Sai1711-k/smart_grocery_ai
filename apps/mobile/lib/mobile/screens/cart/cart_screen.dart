@@ -120,7 +120,7 @@ class _CartItemTile extends StatelessWidget {
                 imageUrl: item.resolvedImageUrl,
                 fit: BoxFit.cover,
                 errorWidget: (_, __, ___) => Container(
-                  color: AppTheme.primaryLight,
+                  color: const Color(0xFFF8FAFC),
                   child: const Center(
                     child: Text('🛒', style: TextStyle(fontSize: 28)),
                   ),

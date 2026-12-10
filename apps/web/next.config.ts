@@ -26,12 +26,12 @@ const nextConfig: NextConfig = {
         destination: `${BACKEND_URL}/api/ai/:path*`,
       },
       {
-        source: '/api/orders/checkout',
-        destination: `${BACKEND_URL}/api/orders/checkout`,
+        source: '/api/delivery/:path*',
+        destination: `${BACKEND_URL}/api/delivery/:path*`,
       },
       {
-        source: '/api/orders/history',
-        destination: `${BACKEND_URL}/api/orders/history`,
+        source: '/api/orders/:path+',
+        destination: `${BACKEND_URL}/api/orders/:path+`,
       },
       {
         source: '/api/create-order',

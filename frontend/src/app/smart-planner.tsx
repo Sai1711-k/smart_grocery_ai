@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth, useCart } from '@/lib/providers';
 import { ArrowLeft, Sparkles, AlertCircle, ShoppingCart, TrendingDown, Target, X, Plus, Minus, Trash2, ShieldCheck, Zap } from 'lucide-react';
-import { getValidImageUrl, generateFoodSvgDataUri } from '@/lib/utils';
+import { getValidImageUrl } from '@/lib/utils';
 
 interface DietItem {
   id: string;
@@ -236,7 +236,7 @@ export function SmartPlanner({ onBack }: { onBack: () => void }) {
                     onError={(e) => {
                       const t = e.currentTarget;
                       t.onerror = null;
-                      t.src = generateFoodSvgDataUri(item.name, item.category);
+                      t.src = getValidImageUrl(null, item.name, item.category);
                     }}
                     className="w-full h-full object-contain p-1 rounded-xl" 
                   />

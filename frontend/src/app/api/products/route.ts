@@ -38,13 +38,11 @@ const fallbackProducts = [
   // 🍞 Bakery
   { name: 'Classic White Bread', category: 'Bakery', price: 40, image_url: "/images/products/Classic_White_Bread.png" },
   { name: 'White Bread', category: 'Bakery', price: 40, image_url: "/images/products/White_Bread.png" },
-  { name: 'Healthy Brown Bread', category: 'Bakery', price: 50, image_url: "/images/products/Brown_Bread.png" },
+  { name: 'Healthy Brown Bread', category: 'Bakery', price: 50, image_url: "/images/products/Healthy_Brown_Bread.png" },
   { name: 'Brown Bread', category: 'Bakery', price: 50, image_url: "/images/products/Brown_Bread.png" },
   { name: '100% Multigrain Bread', category: 'Bakery', price: 60, image_url: "/images/products/100_Multigrain_Bread.png" },
   { name: 'Multigrain Bread', category: 'Bakery', price: 60, image_url: "/images/products/Multigrain_Bread.png" },
-  { name: 'French Butter Croissant', category: 'Bakery', price: 80, image_url: "/images/products/Butter_Croissant.png" },
   { name: 'Butter Croissant', category: 'Bakery', price: 80, image_url: "/images/products/Butter_Croissant.png" },
-  { name: 'Rich Chocolate Muffin', category: 'Bakery', price: 60, image_url: "/images/products/Chocolate_Muffin.png" },
   { name: 'Chocolate Muffin', category: 'Bakery', price: 60, image_url: "/images/products/Chocolate_Muffin.png" },
   { name: 'Blueberry Muffin', category: 'Bakery', price: 70, image_url: "/images/products/Blueberry_Muffin.png" },
   { name: 'Burger Buns (4 Pcs)', category: 'Bakery', price: 40, image_url: "/images/products/Burger_Buns_4_Pcs.png" },
@@ -63,7 +61,7 @@ const fallbackProducts = [
   { name: 'Sunflower Oil 1L', category: 'Oils', price: 140, image_url: "/images/products/Sunflower_Oil_1L.png" },
   { name: 'Borges Extra Virgin Olive Oil 500ml', category: 'Oils', price: 450, image_url: "/images/products/Borges_Extra_Virgin_Olive_Oil_500ml.png" },
   { name: 'Dabur Kachi Ghani Mustard Oil 1L', category: 'Oils', price: 160, image_url: "/images/products/Dabur_Kachi_Ghani_Mustard_Oil_1L.png" },
-  { name: 'Parachute Pure Coconut Oil 500ml', category: 'Oils', price: 200, image_url: "/images/products/Coconut_Oil_500ml.png" },
+  { name: 'Parachute Pure Coconut Oil 500ml', category: 'Oils', price: 200, image_url: "/images/products/Parachute_Pure_Coconut_Oil_500ml.png" },
   { name: 'Coconut Oil 500ml', category: 'Oils', price: 200, image_url: "/images/products/Coconut_Oil_500ml.png" },
   { name: 'Groundnut Oil 1L', category: 'Oils', price: 180, image_url: "/images/products/Groundnut_Oil_1L.png" },
   { name: 'Sesame Oil 500ml', category: 'Oils', price: 250, image_url: "/images/products/Sesame_Oil_500ml.png" },
@@ -148,11 +146,38 @@ export async function GET() {
       }));
     }
 
-    // Merge fallback products to guarantee full category coverage and working images
+    // Map generic DB names -> branded twins so redundant duplicate items don't share images
+    const canonicalAliasMap: Record<string, string[]> = {
+      'orange': ['nagpur oranges'],
+      'tomato': ['fresh hybrid tomato', 'tomatoes 1kg'],
+      'potato': ['new crop potato'],
+      'onion': ['red onion'],
+      'carrot': ['organic carrot'],
+      'spinach': ['fresh spinach bunch', 'spinach 500g'],
+      'broccoli': ['green broccoli'],
+      'cucumber': ['fresh cucumber'],
+      'full cream milk': ['full cream milk 1l'],
+      'pure cow ghee': ['pure cow ghee 500g'],
+      'chicken breast 500g': ['fresh chicken breast 500g'],
+      'mutton keema 500g': ['fresh mutton keema 500g'],
+      'rohu fish 1kg': ['fresh rohu fish 1kg'],
+      'olive oil 500ml': ['borges extra virgin olive oil 500ml', 'extra virgin olive oil 500ml'],
+      'mustard oil 1l': ['dabur kachi ghani mustard oil 1l'],
+      'basmati rice 1kg': ['india gate basmati rice 1kg'],
+    };
+
+    const existingNames = new Set(formatted.map((p: any) => String(p.name || '').toLowerCase()));
+    const skipNames = new Set<string>(existingNames);
+    for (const [canon, aliases] of Object.entries(canonicalAliasMap)) {
+      if (existingNames.has(canon)) {
+        aliases.forEach((a) => skipNames.add(a));
+      }
+    }
+
+    // Merge fallback products to guarantee full category coverage and 100% unique images
     fallbackProducts.forEach((fp, idx) => {
-      const catLower = fp.category.toLowerCase();
-      const existingName = formatted.find((p: any) => p.name.toLowerCase() === fp.name.toLowerCase());
-      if (!existingName) {
+      if (!skipNames.has(fp.name.toLowerCase())) {
+        skipNames.add(fp.name.toLowerCase());
         formatted.push({
           id: `product-item-${idx}-${fp.name.replace(/\s+/g, '-').toLowerCase()}`,
           provider_id: 'freshcart-store',

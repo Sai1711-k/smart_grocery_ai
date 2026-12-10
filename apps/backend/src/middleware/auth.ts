@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { supabaseAdmin } from '../config/supabase';
+import { verifySessionToken } from '../utils/session-token';
 
 // Extend Express Request to include user
 declare global {
@@ -13,13 +14,32 @@ declare global {
 export const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const queryToken = req.method === 'GET' && typeof req.query.token === 'string' ? req.query.token : '';
+    const token =
+      authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.split(' ')[1]
+        : queryToken;
+
+    if (!token) {
       return res.status(401).json({ success: false, error: 'Unauthorized: No token provided' });
     }
 
-    const token = authHeader.split(' ')[1];
+    // 1. Check cryptographically signed backend session tokens (issued for OTP / fallback sessions)
+    const signedUser = verifySessionToken(token);
+    if (signedUser) {
+      req.user = {
+        id: signedUser.id,
+        email: signedUser.email,
+        phone: signedUser.phone,
+        user_metadata: {
+          full_name: signedUser.full_name,
+          role: signedUser.role || 'user',
+        },
+      };
+      return next();
+    }
 
-    // Bypass for presentation mock mode when DB/SMTP is down
+    // 2. Demo mock tokens (explicitly scoped)
     if (token.startsWith('mock-admin-')) {
       req.user = { id: 'mock-admin-id', email: 'admin@freshcart.com', user_metadata: { full_name: 'Admin User', role: 'admin' } };
       return next();
@@ -29,6 +49,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
       return next();
     }
 
+    // 3. Verify Supabase Auth JWT
     const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
 
     if (error || !user) {
@@ -44,7 +65,6 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
 
 export const requireAdmin = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // Make sure requireAuth runs first so req.user exists
     if (!req.user) {
       return res.status(401).json({ success: false, error: 'Unauthorized' });
     }

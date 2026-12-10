@@ -14,18 +14,23 @@ class AuthService {
 
   // ─── Signup ───────────────────────────────────────────────────────────────
 
-  /// Step 1: send OTP email, navigate to OTP screen.
-  Future<ApiResult<String>> signupRequestOtp({
+  Future<ApiResult<dynamic>> signupRequestOtp({
     required String email,
     required String password,
     required String fullName,
   }) async {
     try {
-      await _supabaseAuth.signUp(
+      final response = await _supabaseAuth.signUp(
         email: email.trim().toLowerCase(),
         password: password,
         data: {'full_name': fullName.trim()},
       );
+      if (response.session != null && response.user != null) {
+        // Email confirmations are disabled in Supabase! Instantly logged in.
+        final session = _buildSession(response.session!, response.user!);
+        await _persistSession(session);
+        return ApiResult.ok(session); // Return the session
+      }
       return ApiResult.ok('Verification email sent to $email');
     } on AuthException catch (e) {
       return ApiResult.err(e.message);

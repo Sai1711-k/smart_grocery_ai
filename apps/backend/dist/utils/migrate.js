@@ -55,6 +55,19 @@ async function runMigrations() {
     await supabase.rpc('exec_sql', {
         query: `ALTER TABLE order_items ADD COLUMN IF NOT EXISTS provider_id UUID REFERENCES providers(id);`
     });
+    // 4b. Real-Time Delivery Stage Tracking Columns
+    await supabase.rpc('exec_sql', {
+        query: `
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_partner_id TEXT;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_partner_name TEXT;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_partner_phone TEXT;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS accepted_at TIMESTAMPTZ;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS packed_at TIMESTAMPTZ;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS out_for_delivery_at TIMESTAMPTZ;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS partner_lat DOUBLE PRECISION;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS partner_lng DOUBLE PRECISION;
+    `
+    });
     // 6. Checkout RPC
     const rpcQuery = `
     CREATE OR REPLACE FUNCTION checkout_transaction(
@@ -85,7 +98,7 @@ async function runMigrations() {
         delivery_address, total_amount, subtotal, tax, delivery_fee, payment_method, status
       ) VALUES (
         v_order_number, p_user_id, p_customer_name, p_customer_email, p_customer_phone,
-        p_delivery_address, p_total_amount, p_subtotal, p_tax, p_delivery_fee, p_payment_method, 'confirmed'
+        p_delivery_address, p_total_amount, p_subtotal, p_tax, p_delivery_fee, p_payment_method, 'pending'
       ) RETURNING id INTO v_order_id;
       
       -- Loop through cart items and verify stock, deduct, insert order items

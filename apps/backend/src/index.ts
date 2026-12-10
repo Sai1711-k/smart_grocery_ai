@@ -10,6 +10,7 @@ import authRoutes from './routes/auth.routes';
 import adminRoutes from './routes/admin.routes';
 import cartRoutes from './routes/cart.routes';
 import orderRoutes from './routes/order.routes';
+import deliveryRoutes from './routes/delivery.routes';
 import aiRoutes from './routes/ai.routes';
 import paymentRoutes from './routes/payment.routes';
 
@@ -41,6 +42,9 @@ app.use('/cart', cartRoutes);
 
 app.use('/api/orders', orderRoutes);
 app.use('/orders', orderRoutes);
+
+app.use('/api/delivery', deliveryRoutes);
+app.use('/delivery', deliveryRoutes);
 
 app.use('/api/ai', aiRoutes);
 app.use('/ai', aiRoutes);

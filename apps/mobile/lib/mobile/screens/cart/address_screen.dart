@@ -92,6 +92,7 @@ class _AddressScreenState extends State<AddressScreen> {
       try {
         final geocoding = Geocoding();
         List<Placemark> placemarks = await geocoding.placemarkFromCoordinates(position.latitude, position.longitude);
+
         if (placemarks.isNotEmpty) {
           final place = placemarks.first;
           addressStr = '${place.street}, ${place.subLocality}, ${place.locality}, ${place.postalCode}';

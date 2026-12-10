@@ -256,7 +256,7 @@ class _Placeholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppTheme.primaryLight,
+      color: const Color(0xFFF8FAFC),
       child: Center(
         child: Text(_emoji, style: const TextStyle(fontSize: 36)),
       ),

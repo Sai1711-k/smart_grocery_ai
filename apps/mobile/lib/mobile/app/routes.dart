@@ -14,8 +14,10 @@ import 'package:smart_grocery_ai/mobile/screens/cart/cart_screen.dart';
 import 'package:smart_grocery_ai/mobile/screens/cart/address_screen.dart';
 import 'package:smart_grocery_ai/mobile/screens/cart/payment_screen.dart';
 import 'package:smart_grocery_ai/mobile/screens/orders/orders_screen.dart';
+import 'package:smart_grocery_ai/mobile/screens/delivery/delivery_partner_screen.dart';
 import 'package:smart_grocery_ai/mobile/screens/profile/profile_screen.dart';
 import 'package:smart_grocery_ai/mobile/screens/ai_planner/ai_planner_screen.dart';
+import 'package:smart_grocery_ai/mobile/screens/ai_planner/chat_screen.dart';
 import 'package:smart_grocery_ai/mobile/screens/ai_planner/budget_planner_screen.dart';
 import 'package:smart_grocery_ai/mobile/screens/settings/settings_screen.dart';
 import 'package:smart_grocery_ai/mobile/screens/settings/delivery_addresses_screen.dart';
@@ -24,6 +26,7 @@ import 'package:smart_grocery_ai/mobile/screens/settings/notifications_screen.da
 import 'package:smart_grocery_ai/mobile/screens/settings/app_settings_screen.dart';
 import 'package:smart_grocery_ai/mobile/screens/settings/help_support_screen.dart';
 import 'package:smart_grocery_ai/mobile/screens/settings/health_budget_screen.dart';
+import 'package:smart_grocery_ai/mobile/screens/notifications/notification_screen.dart';
 import 'package:smart_grocery_ai/core/models/product.dart';
 
 // Named routes
@@ -39,7 +42,9 @@ class AppRoutes {
   static const address = '/address';
   static const payment = '/payment';
   static const orders = '/orders';
+  static const deliveryPartner = '/delivery';
   static const profile = '/profile';
+  static const chat = '/chat';
   static const aiPlanner = '/ai-planner';
   static const budgetPlanner = '/budget-planner';
   static const settings = '/settings';
@@ -49,6 +54,7 @@ class AppRoutes {
   static const settingsApp = '/settings/app';
   static const settingsHelp = '/settings/help';
   static const settingsHealthBudget = '/settings/health-budget';
+  static const notifications = '/notifications';
 }
 
 GoRouter createRouter(BuildContext context) {
@@ -133,6 +139,10 @@ GoRouter createRouter(BuildContext context) {
         },
       ),
       GoRoute(
+        path: AppRoutes.deliveryPartner,
+        builder: (_, __) => const DeliveryPartnerScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.profile,
         builder: (_, __) => const ProfileScreen(),
       ),
@@ -171,6 +181,14 @@ GoRouter createRouter(BuildContext context) {
       GoRoute(
         path: AppRoutes.settingsHealthBudget,
         builder: (_, __) => const HealthBudgetScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.chat,
+        builder: (_, __) => const ChatScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (_, __) => const NotificationScreen(),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

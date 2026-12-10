@@ -178,8 +178,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 24),
 
                           // Register link
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
                                 AppLocalizations.of(context)!.noAccount,
@@ -218,12 +219,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   builder: (context, prefs, child) {
                     return DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
-                        value: prefs.language == 'Telugu' ? 'Telugu' : 'English',
+                        value: prefs.language,
                         icon: const Icon(Icons.language, size: 16, color: Color(0xFF059669)),
                         style: const TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.bold),
                         items: const [
                           DropdownMenuItem(value: 'English', child: Text('English')),
                           DropdownMenuItem(value: 'Telugu', child: Text('తెలుగు')),
+                          DropdownMenuItem(value: 'Hindi', child: Text('हिन्दी')),
+                          DropdownMenuItem(value: 'Malayalam', child: Text('മലയാളം')),
+                          DropdownMenuItem(value: 'Tamil', child: Text('தமிழ்')),
                         ],
                         onChanged: (String? newValue) {
                           if (newValue != null) {
@@ -278,7 +282,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       fullName: _nameCtrl.text.trim(),
     );
     if (!mounted) return;
-    if (ok) {
+    if (ok == 'logged_in') {
+      context.go(AppRoutes.home);
+    } else if (ok == 'otp_required') {
       context.push(AppRoutes.otp, extra: {
         'email': _emailCtrl.text.trim(),
         'mode': 'signup',
@@ -407,8 +413,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 24),
 
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(AppLocalizations.of(context)!.hasAccount,
                                   style: const TextStyle(color: Color(0xFF94A3B8))),

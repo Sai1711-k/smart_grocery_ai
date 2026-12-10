@@ -10,7 +10,7 @@ declare global {
   }
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
 
 function loadRazorpayCheckout(): Promise<boolean> {
   if (typeof window === 'undefined') return Promise.resolve(false);
@@ -266,19 +266,18 @@ export function PaymentPage({ onBack, onSuccess, totalAmount, deliveryAddress }:
       tax: taxAmount,
       delivery_fee: deliveryFee,
       deliveryFee: deliveryFee,
-      status: 'PREPARING',
+      status: 'pending',
       created_at: new Date().toISOString()
     };
 
     let finalOrderId = generatedOrderId;
+    let savedOrder: any = orderPayload;
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      const isRealJwt = session?.access_token && session.access_token.startsWith('ey');
-      if (isRealJwt) {
+      if (session?.access_token) {
         headers['Authorization'] = `Bearer ${session.access_token}`;
-        const res = await fetch(`${apiUrl}/orders/checkout`, {
+        const res = await fetch(`${API_BASE}/orders/checkout`, {
           method: 'POST',
           headers,
           body: JSON.stringify(orderPayload),
@@ -286,21 +285,38 @@ export function PaymentPage({ onBack, onSuccess, totalAmount, deliveryAddress }:
 
         if (res.ok) {
           const result = await res.json();
-          if (result.success && result.order_id) {
-            finalOrderId = result.order_id;
+          if (result.success && (result.order_id || result.order?.id)) {
+            finalOrderId = result.order_id || result.order.id;
+            if (result.order) savedOrder = { ...orderPayload, ...result.order };
+          }
+        }
+      }
+
+      // Secondary sync via Next.js /api/orders if Express checkout did not persist
+      if (finalOrderId === generatedOrderId) {
+        const res2 = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(orderPayload),
+        });
+        if (res2.ok) {
+          const r2 = await res2.json();
+          if (r2.success && (r2.order_id || r2.data?.id)) {
+            finalOrderId = r2.order_id || r2.data.id;
+            if (r2.data) savedOrder = { ...orderPayload, ...r2.data };
           }
         }
       }
     } catch (e: any) {
-      console.log('Backend API offline or unauthorized, proceeding with resilient local checkout flow.');
+      console.log('Order sync fallback engaged:', e?.message);
     }
 
-    // Save order locally in localStorage so tracking and order history work 100%
+    // Save order locally in localStorage so tracking and order history work even offline
     try {
       const existingOrders = JSON.parse(localStorage.getItem('grocery_orders') || '[]');
-      existingOrders.unshift(orderPayload);
+      existingOrders.unshift(savedOrder);
       localStorage.setItem('grocery_orders', JSON.stringify(existingOrders));
-      localStorage.setItem('grocery_last_order', JSON.stringify(orderPayload));
+      localStorage.setItem('grocery_last_order', JSON.stringify(savedOrder));
     } catch (e) {}
 
     setPaymentStep('success');

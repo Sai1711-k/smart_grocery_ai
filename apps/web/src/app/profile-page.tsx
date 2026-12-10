@@ -22,6 +22,7 @@ import {
   Sparkles,
   LayoutDashboard,
   ClipboardList,
+  Truck,
 } from 'lucide-react';
 
 export function ProfilePage({ onNavigate }: { onNavigate?: (view: string) => void }) {
@@ -173,6 +174,14 @@ export function ProfilePage({ onNavigate }: { onNavigate?: (view: string) => voi
             label="Order History"
             iconBg="bg-blue-100 text-blue-600"
             onClick={() => onNavigate?.('history')}
+          />
+          <ProfileLink
+            icon={<Truck size={18} />}
+            label="Delivery Partner Portal"
+            badge="Live"
+            badgeColor="bg-emerald-600"
+            iconBg="bg-emerald-100 text-emerald-600"
+            onClick={() => window.location.href = '/delivery'}
           />
           <ProfileLink
             icon={<HeartPulse size={18} />}
